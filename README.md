@@ -74,7 +74,7 @@ pairtrail update --check
 pairtrail update
 ```
 
-The last command replaces the app containing the running CLI, including when invoked through its symlink. Use your normal account. Reopen the window after updating. The app must be in a writable folder on a filesystem that supports atomic swaps. If the command fails, keep the error and retry from the official release page. Never disable Gatekeeper or use `sudo` to work around a failure.
+The last command replaces the app containing the running CLI, including when invoked through its symlink. Use your normal account. Reopen the window after updating. The app must be in a writable folder on a filesystem that supports atomic swaps. If GitHub is offline or [limits public API requests](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), try again later or use the [manual download](#download-and-verify-manually). A failed check leaves the installed version in place. Never disable Gatekeeper or use `sudo` to work around a failure.
 
 For a pinned upgrade, copy the expected digest from a trusted copy of the release record and run `pairtrail update --sha256 HEX`. A mismatch stops the operation. Each update checks the repository ID, release URL, stable version and immutability, then verifies GitHub's asset digests and the matching line of `SHA256SUMS` before unpacking. The app checks the bundle identity, version and code signature before swapping it into place. See the [security review](docs/security-and-stability.md) for the trust assumptions.
 
@@ -223,7 +223,7 @@ The [v1.1.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download
 
 The [v1.0.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) has SHA-256 `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e`.
 
-[CI](.github/workflows/ci.yml) runs on a 2 vCPU, 4 GB Namespace Linux runner. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it runs the Swift tests and offline CLI checks and parses the SwiftUI sources. Building the actual interface requires macOS.
+[CI](.github/workflows/ci.yml) runs on a 1 vCPU, 2 GB Namespace Linux runner with one Swift build job. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it runs the Swift tests and offline CLI checks and parses the SwiftUI sources. Building the actual interface requires macOS.
 
 ## Software bill of materials
 
