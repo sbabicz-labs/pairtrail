@@ -84,7 +84,13 @@ final class Session: ObservableObject {
                         try await Task.sleep(for: .milliseconds(150))
                         continue
                     }
-                    let events = try trace.read(data)
+                    var events: [Event] = []
+                    do {
+                        try trace.read(data) { events.append($0) }
+                    } catch {
+                        await self?.receive(events, count: trace.count, malformed: trace.malformed)
+                        throw error
+                    }
                     await self?.receive(events, count: trace.count, malformed: trace.malformed)
                 }
             } catch {

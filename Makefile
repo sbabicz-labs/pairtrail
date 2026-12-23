@@ -2,7 +2,7 @@ BUILD = -c release --arch arm64 --arch x86_64
 APP = dist/Pairtrail.app
 CONTENTS = $(APP)/Contents
 
-.PHONY: app test
+.PHONY: app cli test
 
 app:
 	swift build $(BUILD) --product Pairtrail
@@ -15,5 +15,16 @@ app:
 	lipo -verify_arch arm64 $(CONTENTS)/MacOS/Pairtrail
 	lipo -verify_arch x86_64 $(CONTENTS)/MacOS/Pairtrail
 
+ifeq ($(shell uname -s),Darwin)
+cli: app
+	ln -sfn Pairtrail.app/Contents/MacOS/Pairtrail dist/pairtrail
+else
+cli:
+	swift build -c release --product Pairtrail
+	mkdir -p dist
+	cp "$$(swift build -c release --show-bin-path)/Pairtrail" dist/pairtrail
+endif
+
 test:
 	swift test
+	bash Tests/cli.sh "$$(swift build --show-bin-path)/Pairtrail"

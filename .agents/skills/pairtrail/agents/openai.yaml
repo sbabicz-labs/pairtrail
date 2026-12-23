@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pairtrail"
+  short_description: "Inspect local Bluetooth connections and packet traces"
+  default_prompt: "Use $pairtrail to explain a Bluetooth connection on my Mac."

@@ -1,0 +1,174 @@
+import Foundation
+import TraceKit
+
+struct CLIError: LocalizedError {
+    let message: String
+    let code: Int32
+    init(_ message: String, _ code: Int32 = 1) {
+        self.message = message
+        self.code = code
+    }
+    var errorDescription: String? { message }
+}
+
+struct Output {
+    let json: Bool
+
+    func send(_ value: some Encodable, _ text: @autoclosure () -> String, to file: FileHandle = .standardOutput) throws {
+        var data: Data
+        if json {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .millisecondsSince1970
+            encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            data = try encoder.encode(value)
+        } else {
+            data = Data(text().utf8)
+        }
+        data.append(10)
+        try file.write(contentsOf: data)
+    }
+
+    func event(_ event: Event) throws {
+        try send(event, describe(event))
+    }
+
+    private func describe(_ event: Event) -> String {
+        let at = event.time.formatted(.dateTime.hour().minute().second().secondFraction(.fractional(3)))
+        let advice = event.advice.map { " \($0)" } ?? ""
+        return "\(at)  #\(event.id)  \(event.device)  \(event.source)  [\(event.level.rawValue)] \(event.title) — \(event.detail)\(advice)"
+    }
+}
+
+@main
+enum PairtrailMain {
+    private static let help = """
+    Pairtrail — Bluetooth connection diagnostics
+
+      pairtrail paired                          List saved pairings
+      pairtrail connected                       List connected devices
+      pairtrail watch ID [--seconds N]          Follow one device without connecting
+      pairtrail connect ID                      Request an authenticated link to a paired device
+      pairtrail trace FILE|- [--device ID]       Read a .pklg file or binary standard input
+      pairtrail demo                            Analyze the built-in sample
+      pairtrail --help                          Show this help
+
+    Append --json for machine-readable output. Use the exact ID from paired or connected.
+    Watch runs until Control-C unless N is 1–3600 seconds. Device commands require macOS.
+    On Mac, no arguments open the app. --stdin sends a packet stream to the app window.
+    """
+
+    @MainActor static func main() {
+        var args = Array(CommandLine.arguments.dropFirst())
+        #if os(macOS)
+        if args.isEmpty || args == ["--stdin"] || args.first?.hasPrefix("-psn_") == true {
+            PairtrailApp.main()
+            return
+        }
+        #endif
+        // A downstream reader such as head may intentionally stop after one event.
+        signal(SIGPIPE, SIG_IGN)
+        let output = Output(json: args.last == "--json")
+        if output.json { args.removeLast() }
+        do {
+            try run(args, output: output)
+        } catch {
+            let cause = (error as NSError).userInfo[NSUnderlyingErrorKey] as? POSIXError
+            if (error as? POSIXError)?.code == .EPIPE || cause?.code == .EPIPE { return }
+            let code = (error as? CLIError)?.code ?? 1
+            struct Failure: Encodable {
+                let type = "error"
+                let code: Int32
+                let message: String
+            }
+            try? output.send(Failure(code: code, message: error.localizedDescription),
+                             "pairtrail: \(error.localizedDescription)", to: .standardError)
+            exit(code)
+        }
+    }
+
+    @MainActor private static func run(_ args: [String], output: Output) throws {
+        let usage = CLIError("Invalid arguments. Run pairtrail --help for usage.", 64)
+        guard let command = args.first else { throw usage }
+        switch command {
+        case "help", "--help", "-h":
+            guard args.count == 1 else { throw usage }
+            try output.send(["help": help], help)
+        case "demo":
+            guard args.count == 1 else { throw usage }
+            try analyze(nil, matching: nil, output: output)
+        case "trace":
+            guard args.count == 2 || (args.count == 4 && args[2] == "--device"),
+                  !args[1].isEmpty, args[1] == "-" || !args[1].hasPrefix("-") else { throw usage }
+            var filter: (@Sendable ([UInt8]) -> Bool)?
+            if args.count == 4 {
+                let id = try checkedID(args[3])
+                #if os(macOS)
+                filter = { MacDevices.id(for: $0) == id }
+                #else
+                throw CLIError("Device filtering requires macOS.")
+                #endif
+            }
+            let input = args[1] == "-" ? TraceInput(.standardInput) : try TraceInput(URL(fileURLWithPath: args[1]), follow: false)
+            try analyze(input, matching: filter, output: output)
+        case "paired", "connected", "watch", "connect":
+            var seconds: Int?
+            if command == "paired" || command == "connected" {
+                guard args.count == 1 else { throw usage }
+            } else {
+                if command == "watch", args.count == 4, args[2] == "--seconds",
+                   let value = Int(args[3]), (1...3600).contains(value) {
+                    seconds = value
+                } else if args.count != 2 { throw usage }
+                _ = try checkedID(args[1])
+            }
+            #if os(macOS)
+            try MacDevices.run(command, id: args.count > 1 ? args[1].lowercased() : nil,
+                               seconds: seconds, output: output)
+            #else
+            throw CLIError("Device commands require macOS.")
+            #endif
+        default:
+            throw usage
+        }
+    }
+
+    private static func checkedID(_ value: String) throws -> String {
+        guard DeviceState.validID(value) else {
+            throw CLIError("Use an exact device ID from pairtrail paired or pairtrail connected.", 64)
+        }
+        return value.lowercased()
+    }
+
+    private static func analyze(_ input: TraceInput?, matching: (@Sendable ([UInt8]) -> Bool)?, output: Output) throws {
+        struct Summary: Encodable {
+            let type = "summary"
+            var records = 0
+            var events = 0
+            var flagged = 0
+            var malformed = 0
+        }
+        var trace = PacketLogger(matching: matching)
+        var summary = Summary()
+        func consume(_ bytes: Data) throws {
+            try trace.read(bytes) { event in
+                try output.event(event)
+                summary.events += 1
+                if event.level != .info { summary.flagged += 1 }
+            }
+        }
+        if let input {
+            while let bytes = try input.next() {
+                if !bytes.isEmpty { try consume(bytes) }
+            }
+        } else {
+            try consume(PacketLogger.sample)
+        }
+        try trace.finish()
+        summary.records = trace.count
+        summary.malformed = trace.malformed
+        try output.send(summary, "\(summary.records) records, \(summary.events) events, \(summary.flagged) flagged, \(summary.malformed) malformed")
+        if matching != nil && summary.events == 0 {
+            throw CLIError("No matching connection record. Start the trace before connecting. Some LE addresses rotate.", 3)
+        }
+    }
+}

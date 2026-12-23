@@ -25,14 +25,22 @@ private struct Link {
 struct Analyzer {
     private var links: [Int: Link] = [:]
     private var serial = 0
+    let matches: (@Sendable ([UInt8]) -> Bool)?
+
+    init(matches: (@Sendable ([UInt8]) -> Bool)?) { self.matches = matches }
 
     mutating func reset() { links.removeAll() }
 
-    private mutating func label(_ handle: Int, new transport: String? = nil, address: [UInt8]? = nil) -> String {
+    private mutating func label(_ handle: Int, new transport: String? = nil, address: [UInt8]? = nil) -> String? {
         if transport == nil, let current = links[handle] { return current.name }
+        if let matches {
+            // A reused handle or an incomplete trace must never inherit the selected device.
+            links[handle] = nil
+            guard let address, matches(address) else { return nil }
+        }
         serial += 1
         let name = String(format: "%@ %02d · %04X", transport ?? "Link", serial, handle)
-        links[handle] = Link(name: name, address: address)
+        links[handle] = Link(name: name, address: transport == "Classic" ? address : nil)
         return name
     }
 
@@ -47,7 +55,8 @@ struct Analyzer {
             let handle = p.word(3)
             guard handle <= 0x0eff else { throw PacketError.malformed }
             let title = opcode == 0x0411 ? "Authentication requested" : "Encryption change requested"
-            return Event(number, time, label(handle), "HCI ↑", title,
+            guard let name = label(handle) else { return nil }
+            return Event(number, time, name, "HCI ↑", title,
                          "The host issued a command. A later controller event reports its outcome.")
         case 1:
             guard p.count >= 2, p.count - 2 == p[1] else { throw PacketError.malformed }
@@ -96,7 +105,8 @@ struct Analyzer {
             guard p[3] == 0 else { return nil }
             handle = p.word(4)
             guard handle <= 0x0eff else { throw PacketError.malformed }
-            return Event(number, time, label(handle, new: "LE"), source, "Low Energy connected",
+            guard let name = label(handle, new: "LE", address: Array(p[8..<14])) else { return nil }
+            return Event(number, time, name, source, "Low Energy connected",
                          "The controller opened a Bluetooth LE connection. Pairing and encryption are separate events.")
         }
         let lengths = [0x03: 11, 0x05: 4, 0x06: 3, 0x08: 4, 0x30: 3, 0x59: 5]
@@ -106,11 +116,11 @@ struct Analyzer {
         handle = p.word(3)
         guard handle <= 0x0eff else { throw PacketError.malformed }
         if p[0] == 0x03 {
-            let name = label(handle, new: "Classic", address: Array(p[5..<11]))
+            guard let name = label(handle, new: "Classic", address: Array(p[5..<11])) else { return nil }
             let state = p[12] == 0 ? "Encryption was off at connection time. It can start later." : "Encryption was already enabled."
             return Event(number, time, name, source, "Classic connected", state)
         }
-        let name = label(handle)
+        guard let name = label(handle) else { return nil }
         let status = p[2]
         let statusText = "The controller returned status \(hex(status))."
         let retry = "Check that you chose the intended device. If this repeats, review its pairing instructions and saved pairing."
@@ -175,11 +185,12 @@ struct Analyzer {
             guard p.count == 13 else { throw PacketError.malformed }
             let errors = [5: "authentication", 8: "authorization", 12: "a larger encryption key", 15: "encryption"]
             guard let required = errors[Int(p[12])] else { return nil }
-            return Event(number, time, label(handle), "ATT \(arrow)", "Access denied",
+            guard let name = label(handle) else { return nil }
+            return Event(number, time, name, "ATT \(arrow)", "Access denied",
                          "The \(outbound ? "Mac" : "peer") required \(required) for this operation. Rejecting access can be expected.")
         }
         guard [1, 2, 5].contains(code) else { return nil }
-        let name = label(handle)
+        guard let name = label(handle) else { return nil }
         let source = "SMP \(arrow)"
         let previous = links[handle]?.offer
         links[handle]?.offer = nil

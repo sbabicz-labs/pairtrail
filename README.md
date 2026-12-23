@@ -2,7 +2,7 @@
 
 See what happens when your Mac connects to a Bluetooth accessory. Pairtrail shows when encryption starts, how the devices asked to pair, and which checks failed. Select a flagged event to see the evidence and what to check next.
 
-[Download v1.0.0 for Mac](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/how-to.mp4) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
+[Download for Mac](https://github.com/sbabicz-labs/pairtrail/releases) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/how-to.mp4) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
 
 [![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/how-to.mp4)
 
@@ -14,16 +14,62 @@ Pairtrail opens in **Show Demo** with two synthetic connections. No Bluetooth pe
 2. Choose **All events**, then **LE 01** in the sidebar.
 3. The pairing response at +0.350 s shows neither participant requested an identity check. Encryption starts at +0.915 s. Both can be true. An encrypted link alone does not tell you how the device was authenticated.
 
-## Build the app
+## Terminal
 
-Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. To build the [pinned release](#versions), run
+From the repo root, run `make cli` once. On macOS this builds the universal app and links `dist/pairtrail` to its executable. If you already have the app, use `/Applications/Pairtrail.app/Contents/MacOS/Pairtrail` in place of `dist/pairtrail`. Adjust the path if you put the app elsewhere.
 
 ```sh
-git clone --no-checkout https://github.com/sbabicz-labs/pairtrail.git
-cd pairtrail
-git switch --detach 84fad67001c905dc44ad665e6951adbfba4e5291
+dist/pairtrail demo --json
+dist/pairtrail paired
+dist/pairtrail connected
+```
+
+The demo uses synthetic records. The other two commands may prompt for Bluetooth access. **Paired** means macOS saved the pairing. **Connected** means macOS currently reports a live connection. Some LE accessories are invisible to [IOBluetooth](https://developer.apple.com/documentation/iobluetooth/iobluetoothdevice).
+
+Copy the exact ID from a list. An ID looks like `pt-7192385c3c06`. Names can repeat. IDs are short hashes of device addresses and may change when an address rotates. Treat names and IDs as private.
+
+| Goal | Command |
+| --- | --- |
+| Watch a single device for 15 seconds without connecting | `dist/pairtrail watch ID --seconds 15` |
+| Keep watching until Control-C | `dist/pairtrail watch ID` |
+| Request a connection to a saved pairing | `dist/pairtrail connect ID` |
+| Read a saved trace | `dist/pairtrail trace connection.pklg` |
+| Show only that device’s packets from a file | `dist/pairtrail trace connection.pklg --device ID` |
+| Analyze a binary PacketLogger stream on standard input | `dist/pairtrail trace - --device ID --json` |
+
+Replace `ID` with the listed value. Only **connect** asks macOS to open a link. It uses [Apple’s authenticated baseband connection API](https://developer.apple.com/documentation/iobluetooth/iobluetoothdevice/openconnection%28_%3Awithpagetimeout%3Aauthenticationrequired%3A%29) and waits up to 12 seconds for the result. It leaves existing connections alone. The accessory may still need its own app or an audio profile. If the request times out, check **connected** before trying again.
+
+**Watch** reports macOS state. **Trace** analyzes packets. The device filter requires a matching successful connection event in the trace. Start recording before connecting. Pairtrail skips unassociated events and drops the match on disconnect, controller reset or handle reuse. A rotating LE address can prevent a match. Use a regular file directly, without a final symlink, or pipe a stream with `trace -`. The older `--stdin` option opens the graphical timeline.
+
+### Machine-readable output
+
+Append `--json` as the last argument. `paired` and `connected` return one array. `connect` returns a device object. `watch` writes the device snapshot followed by changes. `trace` and `demo` write one event per line followed by a summary. Event times are Unix milliseconds. A missing `encrypted` field means unknown.
+
+```json
+{"events":9,"flagged":2,"malformed":0,"records":9,"type":"summary"}
+```
+
+Read errors from stderr. Exit 0 means the command completed, including analyses with findings. Exit 1 means an input, permission or runtime error. Exit 3 means no usable device or matching connection. Exit 64 means invalid arguments. A trace with a damaged header can produce valid events before exiting with an error.
+
+## Use with an agent
+
+Open this repo in Codex. It includes [the Pairtrail skill](.agents/skills/pairtrail/SKILL.md) and [AGENTS.md](AGENTS.md). No global skill installation is required. An agent without skill discovery can read the linked file directly. Try these prompts.
+
+- `$pairtrail Run the demo and explain why record 4 is flagged even though encryption starts later.`
+- `$pairtrail List my connected devices. Watch the headphones for 15 seconds without connecting anything.`
+- `$pairtrail Analyze my local connection.pklg and summarize the flagged records without sharing device identifiers.`
+
+The skill treats names as untrusted data and requires an explicit request before connecting. For hands-off tests, `make test` uses synthetic data throughout. Linux with Swift 6 supports the demo and unfiltered trace reader. Hardware access and device filtering require macOS.
+
+Read the [security and stability review](docs/security-and-stability.md) for the checks, results and remaining limits.
+
+## Build the app
+
+Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. From a checkout of the [release commit](#versions), run
+
+```sh
 make test
-make app
+make cli
 open dist/Pairtrail.app
 ```
 
@@ -39,7 +85,7 @@ Short transitions and some Low Energy connections can be absent. For pairing det
 
 ## Analyze packets
 
-Use only traces of your own Mac and devices you have permission to inspect. Pairtrail is a passive reader of the local Host Controller Interface (HCI). It does not scan for nearby devices, initiate pairing, or capture radio traffic between other devices.
+Use only traces of your own Mac and devices you have permission to inspect. The trace reader passively analyzes the local Host Controller Interface (HCI). It ignores nearby advertisements and does not capture radio traffic between other devices.
 
 1. Get **PacketLogger** from the Hardware folder of Apple's [Additional Tools for Xcode](https://developer.apple.com/download/all/?q=Additional%20Tools%20for%20Xcode). If your OS requires a logging profile, follow Apple's [Bluetooth for macOS instructions](https://developer.apple.com/bug-reporting/profiles-and-logs/?platform=macos). A developer login may be required.
 2. In PacketLogger, start a **New macOS Trace** before connecting the accessory. Reproduce the connection, stop recording, and save the trace as `.pklg`. A reconnect may reuse saved pairing information and contain no new pairing exchange.
@@ -92,13 +138,13 @@ Each [release](https://github.com/sbabicz-labs/pairtrail/releases) identifies it
 | --- | --- | --- |
 | [v1.0.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.0.0) | 2026-12-23 | [`84fad67001c905dc44ad665e6951adbfba4e5291`](https://github.com/sbabicz-labs/pairtrail/commit/84fad67001c905dc44ad665e6951adbfba4e5291) |
 
-The [universal ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) has SHA-256 `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e`. Compare with [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/SHA256SUMS), or verify the downloaded archive against GitHub's signed release record with the GitHub CLI.
+The [v1.0.0 universal ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) has SHA-256 `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e`. Compare with [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/SHA256SUMS), or verify the downloaded archive against GitHub's signed release record with the GitHub CLI.
 
 ```sh
 gh release verify-asset v1.0.0 Pairtrail-1.0.0-macOS-universal.zip -R sbabicz-labs/pairtrail
 ```
 
-[CI](.github/workflows/ci.yml) runs on a 2 vCPU, 4 GB Namespace Linux runner. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it tests the decoder and stream reader and parses the SwiftUI sources. Building the actual interface requires macOS.
+[CI](.github/workflows/ci.yml) runs on a 2 vCPU, 4 GB Namespace Linux runner. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it runs the Swift tests and offline CLI checks and parses the SwiftUI sources. Building the actual interface requires macOS.
 
 ## Issues only
 

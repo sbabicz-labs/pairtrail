@@ -1,12 +1,14 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-var targets: [Target] = [
-    .target(name: "TraceKit"),
-    .testTarget(name: "TraceKitTests", dependencies: ["TraceKit"]),
-]
 #if os(macOS)
-targets.append(.executableTarget(name: "Pairtrail", dependencies: ["TraceKit"]))
+let excluded: [String] = []
+#else
+let excluded = ["App.swift", "Dashboard.swift", "MacDevices.swift", "MacWatcher.swift", "Session.swift"]
 #endif
 
-let package = Package(name: "Pairtrail", platforms: [.macOS(.v14)], targets: targets)
+let package = Package(name: "Pairtrail", platforms: [.macOS(.v14)], targets: [
+    .target(name: "TraceKit"),
+    .testTarget(name: "TraceKitTests", dependencies: ["TraceKit"]),
+    .executableTarget(name: "Pairtrail", dependencies: ["TraceKit"], exclude: excluded),
+])

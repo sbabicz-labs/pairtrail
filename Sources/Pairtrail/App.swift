@@ -1,6 +1,5 @@
 import SwiftUI
 
-@main
 struct PairtrailApp: App {
     @StateObject private var session = Session()
     var body: some Scene {

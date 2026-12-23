@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   test:
-    name: Packet analysis and stream tests
+    name: CLI, packet analysis and stream tests
     runs-on: nscloud-ubuntu-24.04-amd64-2x4
     timeout-minutes: 10
     steps:
@@ -30,4 +30,5 @@ jobs:
             -e HOME=/tmp -v "$PWD:/src:ro" -w /src \
             swift:6.4.4-bookworm@sha256:37ae0d69ba39e61cd452d1ec0f0767bbf79885a3a2049c7bb9cd81ada3831b5a \
             sh -ec 'swiftc -frontend -parse Sources/Pairtrail/*.swift
-                    swift test --jobs 2 --scratch-path /tmp/build'
+                    swift test --jobs 2 --scratch-path /tmp/build
+                    bash Tests/cli.sh /tmp/build/debug/Pairtrail'

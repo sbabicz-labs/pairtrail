@@ -13,13 +13,13 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.1.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>Watch Mac shows local Bluetooth connections, saved pairing status and encryption changes while you monitor them.</string>
+    <string>Pairtrail lists local pairings, monitors Bluetooth connection and encryption changes, and can connect a saved accessory when you use the connect command.</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

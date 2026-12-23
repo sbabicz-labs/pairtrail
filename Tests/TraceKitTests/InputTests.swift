@@ -39,4 +39,25 @@ import Testing
     try parser.finish()
     try data.write(to: url, options: .atomic)
     #expect(throws: TraceError.self) { try input.next() }
+
+    let follow = try TraceInput(url, follow: true)
+    _ = try follow.next()
+    try data.prefix(5).write(to: url)
+    #expect(throws: TraceError.self) { try follow.next() }
+}
+
+@Test func fileInputsRejectNonRegularAndSymlinkPaths() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appendingPathComponent("sample.pklg")
+    let alias = folder.appendingPathComponent("alias.pklg")
+    try PacketLogger.sample.write(to: file)
+    try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: file)
+    #expect(throws: TraceError.self) { try TraceInput(folder, follow: false) }
+    #expect(throws: TraceError.self) { try TraceInput(URL(fileURLWithPath: "/dev/null"), follow: false) }
+    #expect(throws: POSIXError.self) { try TraceInput(alias, follow: false) }
+    let reader = try TraceInput(file, follow: false)
+    #expect(try reader.next() == PacketLogger.sample)
+    #expect(try reader.next() == nil)
 }

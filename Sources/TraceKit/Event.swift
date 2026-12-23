@@ -1,12 +1,13 @@
 import Foundation
 
-package enum Level: String, Sendable {
+package enum Level: String, Sendable, Encodable {
     case info = "Info"
     case review = "Review"
     case failure = "Failed"
 }
 
-package struct Event: Identifiable, Sendable {
+package struct Event: Identifiable, Sendable, Encodable {
+    package let type = "event"
     package let id: Int
     package let time: Date
     package let device: String
