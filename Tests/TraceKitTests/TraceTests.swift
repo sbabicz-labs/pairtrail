@@ -34,6 +34,107 @@ private func smp(_ opcode: UInt8, _ auth: UInt8, handle: UInt8 = 1, oob: UInt8 =
     #expect(abs(events[8].time.timeIntervalSince(events[0].time) - 3.02) < 0.00001)
 }
 
+@Test func packetInspectorExplainsTheExactRecord() throws {
+    var stream = PacketLogger(includePackets: true)
+    var rows: [Event] = []
+    for byte in PacketLogger.sample { rows += try stream.read(Data([byte])) }
+    try stream.finish()
+    #expect(rows.count == 9 && rows.allSatisfy { $0.type == "event" && $0.packet != nil })
+    let response = try #require(rows.first { $0.id == 4 }?.packet)
+    #expect(response.name == "Pairing Response" && response.direction == "Received")
+    #expect(response.headerHex == "40 20 0B 00 07 00 06 00" && response.length == 15)
+    #expect(response.handle == "0x0040" && response.fields["Channel"] == "0x0006")
+    #expect(response.fields["AuthReq"] == "0x09" && response.fields["MITM requested"] == "No")
+    #expect(response.fields["Secure Connections"] == "Yes" && response.fields["Max key size"] == "16 B")
+    #expect(rows[0].packet?.fields["Subevent"] == "0x01")
+    #expect(rows[0].packet?.fields["Interval"] == "30.0 ms" && rows[0].packet?.fields["Timeout"] == "2000 ms")
+    #expect(rows[1].packet?.fields["Error"] == "0x05" && rows[1].packet?.fields["Attribute"] == "0x0001")
+    #expect(rows[4].packet?.fields["Encryption"] == "On" && rows[4].packet?.fields["Key size"] == "16 B")
+    #expect(rows[6].packet?.direction == "Sent" && rows[6].packet?.fields["Opcode"] == "0x0411")
+    #expect(rows[7].packet?.fields["Status"] == "0x05" && rows[8].packet?.fields["Reason"] == "0x13")
+}
+
+@Test func packetModeKeepsKeysAddressesAndApplicationValuesOutOfOutput() throws {
+    let secret = Array("PRIVATE_KEY_DATA".utf8)
+    let address: [UInt8] = [1, 2, 3, 4, 5, 6]
+    let start = record([1, 3, 11, 0, 9, 0] + address + [1, 0])
+    let key = record([1, 0x18, 23] + address + secret + [4])
+    let enable = record([0, 0x19, 0x20, 28, 9, 0] + Array(repeating: 0xab, count: 10) + secret)
+    let notify = record([3, 9, 32, 23, 0, 19, 0, 4, 0, 0x1b, 42, 0] + secret)
+    let continuation = record([3, 9, 16, 16, 0] + secret)
+    let other = record([2, 9, 0, 20, 0, 16, 0, 64, 0] + secret)
+    let traffic = start + key + enable + notify + continuation + other
+    var stream = PacketLogger(includePackets: true)
+    let rows = try stream.read(traffic)
+    try stream.finish()
+    #expect(rows.count == 6 && stream.malformed == 0)
+    #expect(rows.compactMap(\.packet?.headerHex) == [
+        "03 0B", "18 17", "19 20 1C", "09 20 17 00 13 00 04 00", "09 10 10 00", "09 00 14 00 10 00 40 00"
+    ])
+    #expect(rows[1].packet?.fields["Key type"] == "0x04")
+    #expect(rows[3].type == "packet" && rows[3].packet?.name == "Notification")
+    #expect(rows[3].packet?.fields["Attribute"] == "0x002A" && rows[3].device == rows[0].device)
+    #expect(rows[3].packet?.fields["Value size"] == "16 B")
+    #expect(rows[4].packet?.fields["Channel"] == nil)
+    let json = try #require(String(data: JSONEncoder().encode(rows), encoding: .utf8))
+    for value in ["PRIVATE_KEY_DATA", "50 52 49 56", "AB AB AB AB", "01 02 03 04", "01:02:03:04"] {
+        #expect(!json.contains(value))
+    }
+    var analysis = PacketLogger()
+    let events = try analysis.read(traffic)
+    #expect(events.count == 3 && events.allSatisfy { $0.packet == nil })
+}
+
+@Test func ordinaryTrafficHonorsDeviceBoundaries() throws {
+    let opening = PacketLogger.sample.prefix(34)
+    let notification = record([3, 64, 32, 7, 0, 3, 0, 4, 0, 27, 1, 0])
+    let another = record([3, 65, 32, 7, 0, 3, 0, 4, 0, 27, 1, 0])
+    let end = record([1, 5, 4, 0, 64, 0, 19])
+    let reset = record([0, 3, 12, 0])
+    var selected = PacketLogger(includePackets: true, matching: { $0 == [1, 2, 3, 4, 5, 6] })
+    let rows = try selected.read(notification + opening + another + notification + end + notification)
+    #expect(rows.map(\.id) == [2, 4, 5])
+    #expect(try selected.read(opening + reset + notification).map(\.id) == [7])
+    let reused = record([1, 3, 11, 0, 64, 0, 8, 7, 6, 5, 4, 3, 1, 0])
+    #expect(try selected.read(opening + reused + notification).map(\.id) == [10])
+    let damaged = record([1, 0x05, 4, 0])
+    #expect(try selected.read(opening + damaged + notification).map(\.id) == [13])
+    let truncatedReset = record([0, 3, 12, 1])
+    #expect(try selected.read(opening + truncatedReset + notification).map(\.id) == [16])
+    #expect(selected.malformed == 2)
+    try selected.finish()
+}
+
+@Test func attributeDataShowsOperationAndSizeOnly() throws {
+    var stream = PacketLogger(includePackets: true)
+    for (opcode, name, body) in [(0x0a, "Read Request", [42, 0]), (0x0b, "Read Response", [170, 187]),
+                                (0x12, "Write Request", [42, 0, 170, 187]), (0x13, "Write Response", []),
+                                (0x52, "Write Command", [42, 0, 170, 187]), (0x1e, "Confirmation", [])] {
+        let size = UInt8(body.count + 1)
+        let packet: [UInt8] = [2, 1, 0, size + 4, 0, size, 0, 4, 0, UInt8(opcode)] + body.map { UInt8($0) }
+        let detail = try #require(stream.read(record(packet)).first?.packet)
+        #expect(detail.name == name && detail.direction == "Sent")
+        #expect(detail.fields["Attribute"] == (body.first == 42 ? "0x002A" : nil))
+        #expect(detail.fields["Value size"] == (body.last == 187 ? "2 B" : nil))
+        #expect(!detail.headerHex.contains("AA BB"))
+    }
+    try stream.finish()
+}
+
+@Test func packetModeSkipsAdvertisementsAndHandlesShortRecords() throws {
+    var reader = PacketLogger(includePackets: true)
+    let unrelated = record([1, 0x3e, 2, 2, 0]) + record([0xfc, 72, 105])
+    #expect(try reader.read(unrelated).isEmpty)
+    for short: [UInt8] in [[1], [1, 0x3e, 0], [2], [2, 4, 32, 0, 0], [0, 0x11], [3, 1, 0, 4, 0, 0, 0, 6, 0]] {
+        #expect(try reader.read(record(short)).isEmpty)
+    }
+    #expect(reader.malformed == 6)
+    let fragment = record([3, 4, 32, 5, 0, 20, 0, 4, 0, 0x1b])
+    let packet = try #require(reader.read(fragment).first?.packet)
+    #expect(packet.name == "L2CAP fragment" && packet.fields["Attribute"] == nil)
+    try reader.finish()
+}
+
 @Test func handlesBothHeaderOrdersAndRejectsBogusInput() throws {
     for little in [true, false] {
         var reader = PacketLogger()

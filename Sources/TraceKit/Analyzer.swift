@@ -2,7 +2,7 @@ import Foundation
 
 private enum PacketError: Error { case malformed }
 
-private extension Array where Element == UInt8 {
+extension Array where Element == UInt8 {
     func word(_ index: Int) -> Int { Int(self[index]) | Int(self[index + 1]) << 8 }
 }
 
@@ -27,7 +27,12 @@ struct Analyzer {
     private var serial = 0
     let matches: (@Sendable ([UInt8]) -> Bool)?
 
-    init(matches: (@Sendable ([UInt8]) -> Bool)?) { self.matches = matches }
+    private let includePackets: Bool
+
+    init(matches: (@Sendable ([UInt8]) -> Bool)?, includePackets: Bool) {
+        self.matches = matches
+        self.includePackets = includePackets
+    }
 
     mutating func reset() { links.removeAll() }
 
@@ -45,15 +50,34 @@ struct Analyzer {
     }
 
     mutating func process(_ kind: UInt8, _ packet: [UInt8], _ number: Int, _ time: Date) throws -> Event? {
+        var event = try analyze(kind, packet, number, time)
+        guard includePackets else { return event }
+        // Only ACL headers identify a link independently of the decoded event.
+        let link = kind == 2 || kind == 3 ? links[packet.word(0) & 0x0fff]?.name : nil
+        if matches != nil && event == nil && link == nil { return nil }
+        guard let info = PacketDetail(kind, packet) else { return event }
+        if event == nil {
+            let device = link ?? info.handle.map { "Handle \($0)" } ?? "Controller"
+            event = Event(number, time, device, info.source, info.name, info.description, packetOnly: true)
+        }
+        event?.packet = info
+        return event
+    }
+
+    private mutating func analyze(_ kind: UInt8, _ packet: [UInt8], _ number: Int, _ time: Date) throws -> Event? {
         switch kind {
         case 0:
-            guard packet.count >= 3, Int(packet[2]) == packet.count - 3 else { throw PacketError.malformed }
+            guard packet.count >= 2 else {
+                reset()
+                throw PacketError.malformed
+            }
             let opcode = packet.word(0)
             if opcode == 0x0c03 {
                 reset()
-                guard packet[2] == 0 else { throw PacketError.malformed }
+                guard packet.count == 3, packet[2] == 0 else { throw PacketError.malformed }
                 return nil
             }
+            guard packet.count >= 3, Int(packet[2]) == packet.count - 3 else { throw PacketError.malformed }
             guard [0x0411, 0x0413, 0x2019].contains(opcode) else { return nil }
             let expected = opcode == 0x0411 ? 2 : (opcode == 0x0413 ? 3 : 28)
             guard packet[2] == expected else { throw PacketError.malformed }

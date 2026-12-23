@@ -52,7 +52,10 @@ enum Updates {
 
     static func latest(timeout: TimeInterval = 10) async throws -> Release {
         let data = try await fetch(Release.endpoint, maximum: 256 * 1024, timeout: timeout)
-        return try Release(metadata: data)
+        let release = try Release(metadata: data)
+        defaults.set(release.version, forKey: "latestVersion")
+        defaults.set(Date().timeIntervalSince1970, forKey: "updateCheckTime")
+        return release
     }
 
     @MainActor static func notice() async -> String? {
@@ -61,9 +64,7 @@ enum Updates {
         let age = Date().timeIntervalSince1970 - defaults.double(forKey: "updateCheckTime")
         if !(0..<86400).contains(age) {
             defaults.set(Date().timeIntervalSince1970, forKey: "updateCheckTime")
-            if let release = try? await latest(timeout: 2) {
-                defaults.set(release.version, forKey: "latestVersion")
-            }
+            _ = try? await latest(timeout: 2)
         }
         guard let version = defaults.string(forKey: "latestVersion"), Release.newer(version) else { return nil }
         return version
@@ -99,8 +100,6 @@ enum Updates {
         } else if available {
             message = "Pairtrail \(release.version) available. Run pairtrail update --sha256 \(release.archive.sha256)"
         }
-        defaults.set(release.version, forKey: "latestVersion")
-        defaults.set(Date().timeIntervalSince1970, forKey: "updateCheckTime")
         try output.send(["type": "update", "current": install ? release.version : Release.current,
                          "latest": release.version, "sha256": release.archive.sha256,
                          "status": install ? "updated" : (available ? "available" : "current")], message)

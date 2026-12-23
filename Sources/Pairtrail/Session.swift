@@ -5,39 +5,81 @@ import UniformTypeIdentifiers
 @MainActor
 final class Session: ObservableObject {
     enum Mode: String {
-        case demo = "Demo", mac = "This Mac", trace = "Trace", stream = "Stream"
+        case idle = "Ready", demo = "Demo", mac = "This Mac", trace = "Trace", stream = "Stream"
     }
+    enum Filter { case packets, events, flagged }
 
-    @Published private(set) var mode = Mode.demo
+    @Published private(set) var mode = Mode.idle
     @Published private(set) var events: [Event] = []
+    @Published private(set) var packets: [Event] = []
     @Published private(set) var records = 0
     @Published private(set) var malformed = 0
     @Published private(set) var running = false
     @Published private(set) var error: String?
-    @Published var status = ""
+    @Published var availableVersion: String? {
+        didSet { if availableVersion != nil { updateStatus = nil } }
+    }
+    @Published private(set) var checkingForUpdates = false
+    @Published private(set) var updateStatus: String?
+    @Published var status = "Choose a source to start"
     @Published var device: String? { didSet { selection = nil } }
-    @Published var flaggedOnly = false { didSet { selection = nil } }
+    @Published var filter = Filter.events { didSet { selection = nil } }
     @Published var selection: Int?
+    @Published var demoEnabled: Bool {
+        didSet {
+            preferences.set(demoEnabled, forKey: "showDemoData")
+            if demoEnabled && mode == .idle { demo() }
+            if !demoEnabled && mode == .demo {
+                reset(.idle)
+                status = "Choose a source to start"
+            }
+        }
+    }
+    private let preferences: UserDefaults
     private var reader: Task<Void, Never>?
     private var watcher: MacWatcher?
     private(set) var dropped = 0
+    private(set) var droppedPackets = 0
+    private(set) var startTime: Date?
 
-    init() { demo() }
+    init(preferences: UserDefaults = .standard) {
+        self.preferences = preferences
+        demoEnabled = preferences.bool(forKey: "showDemoData")
+        if demoEnabled { demo() }
+    }
+
+    var hasPacketSource: Bool { mode == .demo || mode == .stream || mode == .trace }
+    var visibleSource: [Event] { filter == .packets ? packets : events }
+
+    func checkForUpdates(fetch: () async throws -> String = { try await Updates.latest().version }) async {
+        guard !checkingForUpdates else { return }
+        checkingForUpdates = true
+        defer { checkingForUpdates = false }
+        do {
+            let version = try await fetch()
+            guard Release.validVersion(version) else { throw CLIError("Invalid release version.") }
+            availableVersion = Release.newer(version) ? version : nil
+            updateStatus = availableVersion == nil ? "No newer release found." : nil
+        } catch {
+            updateStatus = "Could not verify the latest release. Try again later."
+        }
+    }
 
     var devices: [String] {
         var seen = Set<String>()
-        var labels = events.compactMap { seen.insert($0.device).inserted ? $0.device : nil }
+        var labels = visibleSource.compactMap { seen.insert($0.device).inserted ? $0.device : nil }
         if let device, !seen.contains(device) { labels.insert(device, at: 0) }
         return labels
     }
 
     var filtered: [Event] {
-        events.filter { (device == nil || device == $0.device) && (!flaggedOnly || $0.level != .info) }
+        visibleSource.filter { (device == nil || device == $0.device) && (filter != .flagged || $0.level != .info) }
     }
 
     func demo() {
+        guard demoEnabled else { return }
         reset(.demo)
-        var trace = PacketLogger()
+        var trace = PacketLogger(includePackets: true)
         do {
             append(try trace.read(PacketLogger.sample))
             try trace.finish()
@@ -75,7 +117,7 @@ final class Session: ObservableObject {
         reader = Task.detached(priority: .userInitiated) { [weak self] in
             do {
                 let input = try url.map { try TraceInput($0, follow: follow) } ?? TraceInput(.standardInput)
-                var trace = PacketLogger()
+                var trace = PacketLogger(includePackets: true)
                 while !Task.isCancelled {
                     guard let data = try input.next() else {
                         try trace.finish()
@@ -110,11 +152,19 @@ final class Session: ObservableObject {
 
     func append(_ batch: [Event]) {
         guard !batch.isEmpty else { return }
-        events.append(contentsOf: batch)
-        if events.count > 2000 {
-            dropped += events.count - 2000
-            events.removeFirst(events.count - 2000)
-        }
+        if startTime == nil { startTime = batch.first?.time }
+        // Bulk data packets must not evict the connection or its findings from the event timeline.
+        let data = batch.filter { $0.packet != nil }
+        let analysis = batch.filter { $0.type == "event" }
+        if !data.isEmpty { droppedPackets += Self.retain(data, in: &packets) }
+        if !analysis.isEmpty { dropped += Self.retain(analysis, in: &events) }
+    }
+
+    private static func retain(_ batch: [Event], in history: inout [Event]) -> Int {
+        let excess = max(0, history.count + batch.count - 2000)
+        if excess > 0 { history.removeFirst(min(excess, history.count)) }
+        history.append(contentsOf: batch.suffix(2000))
+        return excess
     }
 
     private func complete() {
@@ -143,12 +193,15 @@ final class Session: ObservableObject {
         stop()
         self.mode = mode
         events = []
+        packets = []
+        startTime = nil
         records = 0
         malformed = 0
         dropped = 0
+        droppedPackets = 0
         error = nil
         device = nil
         selection = nil
-        flaggedOnly = false
+        filter = hasPacketSource ? .packets : .events
     }
 }

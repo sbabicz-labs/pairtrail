@@ -1,5 +1,23 @@
 # Security and stability review
 
+## Pairtrail 1.3.0 · 2026-12-23
+
+**Medium · A truncated Reset command could leave a stale device filter.** A synthetic connection followed by an HCI Reset with an inconsistent parameter length and an ordinary notification reproduced the issue. The command was rejected before the decoder discarded the connection. [Analyzer.swift](../Sources/TraceKit/Analyzer.swift) now invalidates the mapping before validating Reset parameters. It also drops mappings when the command is too short to identify. The [regression](../Tests/TraceKitTests/TraceTests.swift) failed before the fix and passed afterward.
+
+**Packet privacy.** The [inspector](../Sources/TraceKit/PacketDetail.swift) retains short HCI and L2CAP headers and explicitly decoded fields. It omits addresses, keys and application values. Tests used synthetic keys, notifications, reads, writes, continuations and address markers. A device filter requires a confirmed connection, including for ordinary ACL data. The reader skips broadcast traffic and advertising reports. Output can still reveal timing, packet sizes, connection handles and device behavior. Treat it as private.
+
+**Settings and updates.** A fresh workspace contains no demo data. Turning off the demo clears its rows, counts, selection and shortcut. The preference persisted without disrupting an open trace. The manual update check uses the same validated GitHub metadata as the CLI. Tests covered newer, equal, older, invalid and unavailable responses. The check never installs software.
+
+| Check | Result on Apple silicon |
+| --- | --- |
+| Compiler and sanitizers | All 30 Swift tests passed in debug, release, Address Sanitizer and Thread Sanitizer runs with compiler warnings treated as errors. Offline CLI checks passed. |
+| Coverage | TraceKit covered 632 of 664 executable lines (95.2%). The packet inspector covered 161 of 170 (94.7%). |
+| Streaming | A 200,000-packet run emitted every record in order with 50,000 expected flags and no malformed records. Peak resident memory stayed below 10 MiB in this CLI run. |
+| Live input | Partial writes, matching device selection, file rotation, truncation and Control-C were checked against a growing local file. No complete packet appeared before its final byte. |
+| Window | Separate 2,000-row histories retained events and packets. A stream of ordinary notifications left earlier warnings visible. The session handled 50 rapid source changes, an incomplete tail, stdin and stop. The window and Settings were rendered with synthetic input. |
+
+Repeat the core checks with `make test`, `swift test -c release --enable-code-coverage`, `swift test --sanitize address`, `swift test --sanitize thread`, `make cli` and `bash Tests/cli.sh dist/pairtrail`. Use `dist/pairtrail demo --packets --json` to inspect a known trace. These tests do not establish the security of a real accessory. Live status uses macOS APIs. Packet inspection requires an authorized PacketLogger source. The signing and update trust limits below still apply.
+
 ## Pairtrail 1.2.1 · 2026-12-23
 
 **Low · Update preference handling.** Running the 1.2.0 executable directly produced a macOS preferences diagnostic on standard error because it opened its own bundle identifier as a separate defaults suite. The CLI symlink could have a different main bundle. The [fix](../Sources/Pairtrail/Updates.swift#L21) uses standard preferences in the app and the app's named domain through the symlink. Both paths respected the enabled and disabled setting in an isolated domain test. The [online smoke test](../Tests/update-check.sh) failed on 1.2.0 and passed on 1.2.1. Run it explicitly with `bash Tests/update-check.sh` after `make cli`. It only reads public release status.

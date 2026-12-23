@@ -9,6 +9,10 @@ version=$("$bin" --version)
 demo=$("$bin" demo --json)
 test "$(printf '%s\n' "$demo" | grep -c '"type":"event"')" -eq 9
 printf '%s\n' "$demo" | grep '"events":9,"flagged":2,"malformed":0,"records":9,"type":"summary"' >/dev/null
+packets=$("$bin" demo --packets --json)
+printf '%s\n' "$packets" | grep '"headerHex":"40 20 0B 00 07 00 06 00"' | grep '"MITM requested":"No"' >/dev/null
+printf '%s\n' "$packets" | grep '"flagged":2,"malformed":0,"packets":9,' >/dev/null
+"$bin" demo --packets | grep 'Header 40 20 0B 00 07 00 06 00' >/dev/null
 # One synthetic LE Connection Complete, peer address bytes 01 02 03 04 05 06.
 sample() {
     printf '\000\000\000\036\000\000\000\000\000\000\000\000\001\076\023\001\000\100\000\000\000\001\002\003\004\005\006\030\000\000\000\310\000\000'
@@ -16,6 +20,7 @@ sample() {
 sample | "$bin" trace - --json | grep '"title":"Low Energy connected"' >/dev/null
 if test "$(uname -s)" = Darwin; then
     sample | "$bin" trace - --device pt-7192385c3c06 --json | grep '"events":1,' >/dev/null
+    sample | "$bin" trace - --packets --device pt-7192385c3c06 --json | grep '"packets":1,' >/dev/null
 fi
 expect_error() {
     expected=$1
@@ -30,6 +35,10 @@ expect_error 64 update --sha256 bad
 expect_error 64 update --check extra
 expect_error 64 update --force
 expect_error 64 --version extra
+expect_error 64 demo --follow
+expect_error 64 trace - --follow
+expect_error 64 trace - --packets --packets
+expect_error 64 trace example.pklg --follow --follow
 expect_error 64 connect
 expect_error 64 connect Speaker
 expect_error 64 connect pt-7192385c3c06 extra

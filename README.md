@@ -1,10 +1,10 @@
 # Pairtrail
 
-See what happens when your Mac connects to a Bluetooth accessory. Pairtrail shows when encryption starts, how the devices asked to pair, and which checks failed. Select a flagged event to see the evidence and what to check next.
+Watch Bluetooth connections on your Mac and inspect packets in a local Apple PacketLogger trace. Select a packet to see its header, direction, byte count and decoded fields. Pairtrail flags pairing and encryption changes worth investigating.
 
-[Install on macOS](#install-on-macos) · [Updates](#check-for-updates) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/how-to.mp4)
+[Install on macOS](#install-on-macos) · [Inspect packets](#analyze-packets) · [Updates](#check-for-updates) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [33-second MP4](docs/how-to.mp4)
 
-[![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/how-to.mp4)
+[![Open a trace, inspect a notification and a pairing warning, follow packets and clear the optional demo in Settings](docs/how-to.gif)](docs/how-to.mp4)
 
 ## Install on macOS
 
@@ -58,15 +58,20 @@ After verification, unzip the archive and move `Pairtrail.app` to your Applicati
 
 ## Try it first
 
-Pairtrail opens in **Show Demo** with two synthetic connections. No Bluetooth permission is needed.
+Pairtrail 1.3 opens with a clean timeline. Choose **Open Trace…** to inspect a local `.pklg` file or **Watch Mac** for live connection status. See [how to record your own packets](#analyze-packets). The Mac status view has no packet bytes.
 
-1. Select **Flagged (2)** and click **No identity check requested**.
-2. Choose **All events**, then **LE 01** in the sidebar.
-3. The pairing response at +0.350 s shows neither participant requested an identity check. Encryption starts at +0.915 s. Both can be true. An encrypted link alone does not tell you how the device was authenticated.
+For a quick check without Bluetooth access, run `pairtrail demo --packets` or use the optional sample in the window.
+
+1. Open **Settings…** (⌘,) and enable **Show demo data**. If you already have a source open, choose **Show Demo** when you are ready to switch.
+2. Choose **Flagged (2)** and select **No identity check requested**. Record 4 is a 15-byte pairing response. The inspector shows `AuthReq 0x09` and `MITM requested No`.
+3. Choose **Packets**, then **LE 01**. Encryption starts at +0.915 s, after the response at +0.350 s. Encryption alone cannot confirm the peer’s identity.
+4. Turn off **Show demo data** to clear the sample and hide its shortcut. The preference persists. Changing it leaves real traces and live watches running.
 
 ## Check for updates
 
-Pairtrail 1.2 and later show a link in the Mac sidebar and a notice in interactive Terminal sessions when a newer stable release is available. Automatic checks run on launch or use, at most once per day. No background service is installed. Pairtrail checks GitHub's public release metadata over HTTPS. It never sends device lists, traces or identifiers. GitHub can see the request and IP address.
+Find the installed version beside **Pairtrail** in the sidebar, in **Settings…**, or with `pairtrail --version`. Choose **Settings… → Check for Updates Now** to check immediately. A newer stable release appears as a link in the sidebar and a notice in interactive Terminal sessions. Installing requires an explicit command.
+
+Automatic checks run on launch or use at most once per day. No background service is installed. Pairtrail checks GitHub's public release metadata over HTTPS. It never sends device lists, traces or identifiers. GitHub can see the request and IP address.
 
 ```sh
 pairtrail --version
@@ -104,8 +109,10 @@ Copy the exact ID from a list. An ID looks like `pt-7192385c3c06`. Names can rep
 | Keep watching until Control-C | `pairtrail watch ID` |
 | Request a connection to a saved pairing | `pairtrail connect ID` |
 | Read a saved trace | `pairtrail trace connection.pklg` |
-| Show only that device’s packets from a file | `pairtrail trace connection.pklg --device ID` |
-| Analyze a binary PacketLogger stream on standard input | `pairtrail trace - --device ID --json` |
+| Inspect packet headers and decoded fields | `pairtrail trace connection.pklg --packets` |
+| Inspect packets for one device | `pairtrail trace connection.pklg --device ID --packets` |
+| Follow a growing trace until Control-C | `pairtrail trace connection.pklg --follow --packets` |
+| Read a binary PacketLogger stream on standard input | `pairtrail trace - --device ID --packets --json` |
 
 Replace `ID` with the listed value. Only **connect** asks macOS to open a link. It uses [Apple’s authenticated baseband connection API](https://developer.apple.com/documentation/iobluetooth/iobluetoothdevice/openconnection%28_%3Awithpagetimeout%3Aauthenticationrequired%3A%29) and waits up to 12 seconds for the result. It leaves existing connections alone. The accessory may still need its own app or an audio profile. If the request times out, check **connected** before trying again.
 
@@ -114,6 +121,8 @@ Replace `ID` with the listed value. Only **connect** asks macOS to open a link. 
 ### Machine-readable output
 
 Append `--json` as the last argument. `paired` and `connected` return one array. `connect` returns a device object. `watch` writes the device snapshot followed by changes. `trace` and `demo` write one event per line followed by a summary. Event times are Unix milliseconds. A missing `encrypted` field means unknown.
+
+With `--packets`, each supported packet produces one row. An analyzed row has `type: "event"`. Other traffic has `type: "packet"`. Both include a `packet` object with `kind`, `name`, `direction`, `length`, `headerHex`, decoded `fields` and a `handle` when known. The summary’s `packets` includes both types. Its `events` counts only analyzed events. A continuous `--follow` session has no final summary when interrupted.
 
 ```json
 {"events":9,"flagged":2,"malformed":0,"records":9,"type":"summary"}
@@ -126,6 +135,7 @@ Read errors from stderr. Exit 0 means the command completed, including analyses 
 Open this repo in Codex. It includes [the Pairtrail skill](.agents/skills/pairtrail/SKILL.md) and [AGENTS.md](AGENTS.md). No global skill installation is required. An agent without skill discovery can read the linked file directly. Try these prompts.
 
 - `$pairtrail Check for a newer release without installing it.`
+- `$pairtrail Inspect my local connection.pklg at packet level. Explain the first warning and include its record number and fields.`
 - `$pairtrail Run the demo and explain why record 4 is flagged even though encryption starts later.`
 - `$pairtrail List my connected devices. Watch the headphones for 15 seconds without connecting anything.`
 - `$pairtrail Analyze my local connection.pklg and summarize the flagged records without sharing device identifiers.`
@@ -163,12 +173,14 @@ Use only traces of your own Mac and devices you have permission to inspect. The 
 
 1. Get **PacketLogger** from the Hardware folder of Apple's [Additional Tools for Xcode](https://developer.apple.com/download/all/?q=Additional%20Tools%20for%20Xcode). If your OS requires a logging profile, follow Apple's [Bluetooth for macOS instructions](https://developer.apple.com/bug-reporting/profiles-and-logs/?platform=macos). A developer login may be required.
 2. In PacketLogger, start a **New macOS Trace** before connecting the accessory. Reproduce the connection, stop recording, and save the trace as `.pklg`. A reconnect may reuse saved pairing information and contain no new pairing exchange.
-3. Choose **Open Trace…** in Pairtrail. Select a connection or choose **Flagged**. The number in the details panel refers to the original PacketLogger record, including skipped records.
+3. Choose **Open Trace…** in Pairtrail. Select a connection in the sidebar. **Packets** shows individual packets, **Events** shows the decoded connection history and **Flagged** isolates warnings and failures. The number in the details panel refers to the original PacketLogger record, including skipped records.
 4. When finished, turn off diagnostic logging following Apple's instructions. Traces may contain private data, including keys and application traffic. Keep them out of source control and issue reports.
 
 ### Live packets
 
 For a capture tool that appends complete PacketLogger records, select **Follow new records as the file grows** in the open dialog. Pairtrail reads from the beginning and analyzes each record as it arrives. A file that PacketLogger only writes on Save provides a snapshot. Reopen a rotated or truncated file to begin a fresh session.
+
+In Terminal, use `pairtrail trace "$HOME/connection.pklg" --packets --follow`. Add `--device ID` before `--json` for a single connection in machine-readable output. Press Control-C to stop.
 
 You can also pipe a binary PacketLogger stream into the app. For example, from the build directory's parent, replace the path with a readable, growing trace on your Mac.
 
@@ -186,7 +198,9 @@ The location and availability vary by OS and logging configuration. If the trace
 
 ### Reading the timeline
 
-**↑** means sent by the Mac and **↓** means received. A trace label such as `LE 01 · 0040` identifies a connection within this session and its hexadecimal controller handle. A connection already in progress may appear as `Link`. The clock is relative to the first retained event.
+**↑** means sent by the Mac and **↓** means received. A trace label such as `LE 01 · 0040` identifies a connection within this session and its hexadecimal controller handle. A connection already in progress may appear as `Link` or `Handle`. Elapsed time starts with the first displayed record in the session. Select a row for the local timestamp.
+
+The byte count covers the HCI packet without the PacketLogger wrapper. **Header** shows the HCI header and, for the start of an ACL data message, its L2CAP header. Use the decoded fields to check the LE connection interval and timeout, command and event codes, channel, ATT operation and attribute handle, or pairing capabilities. For example, a notification shows the size of its value while keeping that value private. A continuation displays only its ACL header. The reader skips advertising reports, unsupported events and non-HCI log records.
 
 | Evidence | What to check |
 | --- | --- |
@@ -200,7 +214,7 @@ The location and availability vary by OS and logging configuration. If the trace
 
 A flag is an observation to investigate. An empty list gives no assurance that a device is secure. The decoder matches opposite-direction LE Security Manager (SMP) requests and responses on the same connection within 30 seconds. It reads complete, unfragmented fixed-channel messages. It skips advertisements, unrelated traffic and unknown events. Malformed supported packets are counted separately. A damaged record header stops the stream.
 
-The timeline keeps up to 2,000 recent events in memory. Changing sources clears it. Device names can appear in **Watch Mac**. Packet details omit names, addresses, key bytes and application payloads. Pairtrail saves no trace history. [Update checks](#check-for-updates) use GitHub and never include Bluetooth data.
+The window keeps the latest 2,000 packets and 2,000 analyzed events separately. Ordinary data packets cannot displace a finding from the event history. Changing sources clears both histories. The CLI streams the full input. Device names can appear in **Watch Mac**. Packet details omit names, addresses, key bytes and application values. Pairtrail saves no trace history. [Update checks](#check-for-updates) use GitHub and never include Bluetooth data.
 
 See the Bluetooth SIG's [HCI event definitions](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host-controller-interface/host-controller-interface-functional-specification.html), [Security Manager specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/security-manager-specification.html) and [controller status codes](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/architecture%2C-mixing%2C-and-conventions/controller-error-codes.html).
 

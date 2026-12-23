@@ -21,8 +21,8 @@ package struct PacketLogger {
     package private(set) var count = 0
     package private(set) var malformed = 0
 
-    package init(matching: (@Sendable ([UInt8]) -> Bool)? = nil) {
-        analyzer = Analyzer(matches: matching)
+    package init(includePackets: Bool = false, matching: (@Sendable ([UInt8]) -> Bool)? = nil) {
+        analyzer = Analyzer(matches: matching, includePackets: includePackets)
     }
 
     // Preserve partial records across reads, including splits inside the four-byte length.

@@ -1,7 +1,7 @@
 import Foundation
 
 struct Release {
-    static let current = "1.2.1"
+    static let current = "1.3.0"
     static let repository = "https://github.com/sbabicz-labs/pairtrail"
     static let endpoint = "https://api.github.com/repositories/1509119283/releases/latest"
 

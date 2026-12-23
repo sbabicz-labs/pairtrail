@@ -7,7 +7,7 @@ package enum Level: String, Sendable, Encodable {
 }
 
 package struct Event: Identifiable, Sendable, Encodable {
-    package let type = "event"
+    package let type: String
     package let id: Int
     package let time: Date
     package let device: String
@@ -16,9 +16,12 @@ package struct Event: Identifiable, Sendable, Encodable {
     package let detail: String
     package let level: Level
     package let advice: String?
+    package var packet: PacketDetail?
 
     package init(_ id: Int, _ time: Date, _ device: String, _ source: String,
-                 _ title: String, _ detail: String, _ level: Level = .info, _ advice: String? = nil) {
+                 _ title: String, _ detail: String, _ level: Level = .info, _ advice: String? = nil,
+                 packetOnly: Bool = false) {
+        self.type = packetOnly ? "packet" : "event"
         self.id = id
         self.time = time
         self.device = device

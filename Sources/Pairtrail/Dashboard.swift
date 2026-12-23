@@ -25,7 +25,7 @@ private extension Level {
 struct Dashboard: View {
     @ObservedObject var session: Session
     @AppStorage("automaticUpdateChecks") private var automaticChecks = true
-    @State private var available: String?
+    @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
     private var accent: Color { scheme == .dark ? .cyan : ocean }
 
@@ -41,19 +41,25 @@ struct Dashboard: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14).background(Color.red.opacity(0.1))
                 }
-                if rows.isEmpty {
+                if session.mode == .idle {
+                    start
+                } else if rows.isEmpty {
                     emptyState
                 } else {
                     timeline(rows, selection?.id)
                     if let selection { inspector(selection) }
                 }
-                footer
+                if session.mode != .idle { footer }
             }
             .background(Color(nsColor: .textBackgroundColor))
         }
         .tint(accent)
-        .task(id: automaticChecks) {
-            available = automaticChecks ? await Updates.notice() : nil
+        .task(id: automaticChecks && phase == .active) {
+            if !automaticChecks { session.availableVersion = nil }
+            if automaticChecks && phase == .active {
+                let version = await Updates.notice()
+                if !Task.isCancelled { session.availableVersion = version }
+            }
         }
     }
 
@@ -64,28 +70,42 @@ struct Dashboard: View {
                     .font(.system(size: 23, weight: .bold))
                     .foregroundStyle(mint)
                 Text("Pairtrail").font(.system(size: 23, weight: .bold, design: .rounded))
+                Text(Release.current).font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.75)).accessibilityLabel("Version \(Release.current)")
             }
             .padding(.leading, 10).padding(.bottom, 26)
 
             section("Source")
             sourceButton("Watch Mac", "antenna.radiowaves.left.and.right", session.mode == .mac, session.watch)
             sourceButton("Open Trace…", "folder", session.mode == .trace, session.chooseFile)
-            sourceButton("Show Demo", "play.circle", session.mode == .demo, session.demo)
+            if session.demoEnabled {
+                sourceButton("Show Demo", "play.circle", session.mode == .demo, session.demo)
+            }
             Divider().overlay(.white.opacity(0.08)).padding(.vertical, 19)
             section("Connections")
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    deviceButton(nil)
-                    ForEach(session.devices, id: \.self) { deviceButton($0) }
+                    if session.mode == .idle {
+                        Text("No source selected").font(.system(size: 13)).foregroundStyle(.white.opacity(0.7))
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 11)
+                    } else {
+                        deviceButton(nil)
+                        ForEach(session.devices, id: \.self) { deviceButton($0) }
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
-                if let available, let url = URL(string: "\(Release.repository)/releases/tag/v\(available)") {
-                    Link("Update to \(available) available ↗", destination: url)
+                if let available = session.availableVersion,
+                   let url = URL(string: "\(Release.repository)/releases/tag/v\(available)") {
+                    Link("New version \(available) ↗", destination: url)
                         .font(.system(size: 13, weight: .semibold)).foregroundStyle(mint)
                         .help("Run pairtrail update in Terminal.")
                         .padding(.bottom, 8)
                 }
+                SettingsLink {
+                    Label("Settings…", systemImage: "gearshape")
+                        .font(.system(size: 14, weight: .medium)).padding(.vertical, 8)
+                }.buttonStyle(.plain).help("Control demo data and update checks")
                 Label("Local analysis", systemImage: "lock")
                     .font(.system(size: 13, weight: .semibold))
                 Text("No uploads or saved history.")
@@ -148,7 +168,8 @@ struct Dashboard: View {
         return HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 10) {
-                    Text("Connection timeline").font(.system(size: 23, weight: .bold))
+                    Text(session.filter == .packets ? "Packet timeline" : "Connection timeline")
+                        .font(.system(size: 22, weight: .bold)).lineLimit(1).minimumScaleFactor(0.82)
                     Text(session.mode.rawValue.uppercased()).tracking(0.8)
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 8).padding(.vertical, 4)
@@ -163,38 +184,72 @@ struct Dashboard: View {
             if session.running {
                 Button { session.stop() } label: { Label("Stop", systemImage: "stop.fill") }
             }
-            Picker("Filter events", selection: $session.flaggedOnly) {
-                Text("All events").tag(false)
-                Text("Flagged (\(count))").tag(true)
+            if session.mode != .idle {
+                Picker("Timeline", selection: $session.filter) {
+                    if session.hasPacketSource { Text("Packets").tag(Session.Filter.packets) }
+                    Text("Events").tag(Session.Filter.events)
+                    Text("Flagged (\(count))").tag(Session.Filter.flagged)
+                }
+                .labelsHidden().pickerStyle(.segmented).frame(width: session.hasPacketSource ? 252 : 176)
             }
-            .labelsHidden().pickerStyle(.segmented).frame(width: 191)
         }
         .padding(.horizontal, 25).padding(.top, 35).padding(.bottom, 23)
     }
 
+    private var start: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            Image(systemName: "waveform.path.ecg").font(.system(size: 38, weight: .medium)).foregroundStyle(accent)
+            Text("Inspect a Bluetooth connection").font(.system(size: 25, weight: .semibold))
+            VStack(alignment: .leading, spacing: 9) {
+                Button(action: session.chooseFile) { Label("Open Trace…", systemImage: "folder") }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                Text("Inspect individual packets and pairing warnings. Record your Mac in Apple PacketLogger, "
+                     + "then open the .pklg file here. You can also follow a growing file.")
+                let tools = "https://developer.apple.com/download/all/?q=Additional%20Tools%20for%20Xcode"
+                if let url = URL(string: tools) {
+                    Link("Get PacketLogger in Additional Tools for Xcode ↗", destination: url)
+                }
+            }
+            Divider()
+            VStack(alignment: .leading, spacing: 9) {
+                Button(action: session.watch) { Label("Watch Mac", systemImage: "antenna.radiowaves.left.and.right") }
+                    .controlSize(.large)
+                Text("See live connection, pairing and encryption changes. "
+                     + "macOS reports status here. Packet headers require a trace.")
+            }
+        }
+        .font(.system(size: 14)).lineSpacing(2).frame(maxWidth: 490, alignment: .leading)
+        .padding(30).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private var emptyState: some View {
-        if let device = session.device, !session.events.contains(where: { $0.device == device }) {
+        if let device = session.device, !session.visibleSource.contains(where: { $0.device == device }) {
             return ContentUnavailableView("No recent events for this connection", systemImage: "link",
                 description: Text("The filter is still active. Select All connections to see other devices."))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         let watching = session.mode == .mac
-        let title = session.flaggedOnly ? "No flagged events" : (session.running ? "Waiting for events" : "No connection events")
+        let flagged = session.filter == .flagged
+        let title = flagged ? "No flagged events" : (session.running ? "Waiting for data" : "No matching records")
         let explanation = watching
             ? "Connect a device in System Settings. For packet details or LE connections that macOS omits, open a PacketLogger trace."
-            : "Choose a .pklg file that includes a connection, or try the built-in demo. Discovery traffic is ignored."
+            : "Open a .pklg trace that includes a connection. Choose Packets to see data traffic. Discovery reports are skipped."
         return ContentUnavailableView(title, systemImage: "waveform.path.ecg",
-            description: Text(session.flaggedOnly ? "Select All events to see the complete timeline." : explanation))
+            description: Text(flagged ? "Choose Events to see all connection events." : explanation))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+}
+
+extension Dashboard {
     private func timeline(_ rows: [Event], _ selected: Int?) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Text("ELAPSED").frame(width: 83, alignment: .leading)
                 Text("SOURCE").frame(width: 72, alignment: .leading)
                 Text("CONNECTION").frame(width: 126, alignment: .leading)
-                Text("EVENT").frame(maxWidth: .infinity, alignment: .leading)
+                Text(session.filter == .packets ? "PACKET" : "EVENT").frame(maxWidth: .infinity, alignment: .leading)
+                if session.filter == .packets { Text("BYTES").frame(width: 46, alignment: .trailing) }
                 Text("STATUS").frame(width: 80, alignment: .leading)
             }
             .font(.system(size: 10, weight: .semibold)).tracking(0.8)
@@ -222,7 +277,7 @@ struct Dashboard: View {
     }
 
     private func line(_ event: Event, _ selected: Bool) -> some View {
-        let seconds = event.time.timeIntervalSince(session.events.first?.time ?? event.time)
+        let seconds = event.time.timeIntervalSince(session.startTime ?? event.time)
         return Button { session.selection = event.id } label: {
             HStack(spacing: 12) {
                 Text(String(format: "%+.3f s", seconds))
@@ -233,8 +288,13 @@ struct Dashboard: View {
                     .frame(width: 72, alignment: .leading)
                 Text(event.device).foregroundStyle(.secondary).truncationMode(.middle)
                     .frame(width: 126, alignment: .leading)
-                Text(event.title).fontWeight(selected ? .semibold : .regular)
+                Text(session.filter == .packets ? event.packet?.name ?? event.title : event.title)
+                    .fontWeight(selected ? .semibold : .regular)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if session.filter == .packets, let packet = event.packet {
+                    Text("\(packet.length)").font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(.secondary).frame(width: 46, alignment: .trailing)
+                }
                 Label(event.level.rawValue, systemImage: event.level.icon)
                     .font(.system(size: 12, weight: .medium)).foregroundStyle(event.level.color(scheme))
                     .frame(width: 80, alignment: .leading)
@@ -252,33 +312,84 @@ struct Dashboard: View {
     }
 
     private func inspector(_ event: Event) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 9) {
-                Image(systemName: event.level.icon).foregroundStyle(event.level.color(scheme))
-                Text(event.title).font(.system(size: 17, weight: .semibold))
-                Spacer()
-                Text("\(session.mode == .mac ? "Event" : "Record") #\(event.id)  ·  \(event.source)")
-                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+        ScrollView {
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack(spacing: 8) {
+                        Image(systemName: event.level.icon).foregroundStyle(event.level.color(scheme))
+                        Text(event.title).font(.system(size: 16, weight: .semibold))
+                    }
+                    let style = Date.FormatStyle.dateTime.hour().minute().second().secondFraction(.fractional(6))
+                    let record = session.mode == .mac ? "Event" : "Record"
+                    Text("\(record) #\(event.id) · \(event.source) · \(event.time.formatted(style))")
+                        .font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                    if session.filter != .packets, let packet = event.packet {
+                        Text(packet.name).fontWeight(.medium).foregroundStyle(accent)
+                    }
+                    Text(event.detail).lineSpacing(2)
+                    if let advice = event.advice {
+                        Label(advice, systemImage: "lightbulb").font(.system(size: 13, weight: .medium))
+                    }
+                    if session.mode == .mac {
+                        Button("Open a trace for packet details…", action: session.chooseFile).buttonStyle(.link)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                if let packet = event.packet {
+                    Divider()
+                    packetFields(packet)
+                }
             }
-            Text(event.detail).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-            if let advice = event.advice {
-                Label(advice, systemImage: "lightbulb")
-                    .font(.system(size: 13, weight: .medium))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled).font(.system(size: 13))
+            .padding(.horizontal, 24).padding(.vertical, 16)
         }
-        .textSelection(.enabled).font(.system(size: 14))
-        .padding(.horizontal, 25).padding(.vertical, 19)
-        .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
+        .id(event.id)
+        .frame(height: event.packet == nil ? 144 : 211)
         .background(event.level.color(scheme).opacity(0.07))
         .overlay(alignment: .top) { Divider() }
     }
 
+    private func packetFields(_ packet: PacketDetail) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 7) {
+                Text(packet.kind).foregroundStyle(accent)
+                Text(packet.direction)
+                Text("\(packet.length) B")
+                if let handle = packet.handle { Text("· Handle \(handle)") }
+            }
+            .font(.system(size: 13, weight: .semibold)).monospacedDigit()
+            HStack {
+                Text("Header").foregroundStyle(.secondary)
+                Text(packet.headerHex).font(.system(size: 12, weight: .medium, design: .monospaced))
+            }
+            .padding(.vertical, 5).padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+            .help("HCI and L2CAP headers only. Payloads and keys are omitted.")
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+                      alignment: .leading, spacing: 6) {
+                ForEach(packet.fields.keys.sorted(), id: \.self) { key in
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text(key).foregroundStyle(.secondary)
+                        Text(packet.fields[key] ?? "").fontWeight(.medium).monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var footer: some View {
         HStack(spacing: 16) {
-            if session.mode != .mac { Text("\(session.records) records") }
-            Text("\(session.events.count) events")
-            if session.dropped > 0 { Text("\(session.dropped) older events omitted") }
+            if session.hasPacketSource {
+                Text("\(session.records) \(session.records == 1 ? "record" : "records")")
+                Text("\(session.packets.count) \(session.packets.count == 1 ? "packet" : "packets")")
+            }
+            Text("\(session.events.count) \(session.events.count == 1 ? "event" : "events")")
+            let dropped = session.filter == .packets ? session.droppedPackets : session.dropped
+            if dropped > 0 { Text("\(dropped) older rows omitted") }
             if session.malformed > 0 { Text("\(session.malformed) malformed").foregroundStyle(.orange) }
             Spacer()
             Text(session.mode == .mac ? "macOS status only" : "↑ Sent    ↓ Received")
