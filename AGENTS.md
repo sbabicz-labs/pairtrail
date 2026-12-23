@@ -9,5 +9,5 @@ Run `make cli`, then `dist/pairtrail demo --json` for a local check without Blue
 - `Sources/TraceKit` handles records, connection state and findings. `Sources/Pairtrail` contains the CLI, SwiftUI and macOS Bluetooth integration.
 - `make test` runs the Swift suite and CLI smoke checks. They use synthetic inputs. Run `make cli` on a Mac to check the universal app build when changing Mac code.
 - Use `pairtrail update --check --json` for an explicit online check. Only install an update at the user's request. Run `make sbom` in a clean Mac checkout to generate the archive, CycloneDX inventory and checksums.
-- Keep dependencies and CI inputs hash-pinned. Keep CI on the 2 CPU, 4 GB Namespace runner and avoid triggers on public issue content.
-- Public feedback goes through Issues. Pull requests are disabled.
+- Keep dependencies and CI inputs hash-pinned. Keep CI on the 1 CPU, 2 GB Namespace runner and avoid triggers on public issue content.
+- Public issues and pull requests are closed.

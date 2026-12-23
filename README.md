@@ -2,7 +2,7 @@
 
 See what happens when your Mac connects to a Bluetooth accessory. Pairtrail shows when encryption starts, how the devices asked to pair, and which checks failed. Select a flagged event to see the evidence and what to check next.
 
-[Install on macOS](#install-on-macos) · [Updates](#check-for-updates) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/how-to.mp4) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
+[Install on macOS](#install-on-macos) · [Updates](#check-for-updates) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/how-to.mp4)
 
 [![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/how-to.mp4)
 
@@ -233,8 +233,8 @@ Run `make sbom` on macOS in a clean, trusted checkout with Xcode and Python 3. I
 
 The [1.2.0 inventory](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.0/Pairtrail-1.2.0.cdx.json) is attached to its release. The [1.0.0 inventory](docs/sbom/Pairtrail-1.0.0.cdx.json) and [1.1.0 inventory](docs/sbom/Pairtrail-1.1.0.cdx.json) were generated from verified copies of the earlier immutable releases. The [generator](scripts/sbom.py) stops on unfamiliar bundle contents, external Swift packages or different architecture dependencies so a maintainer can review the change.
 
-## Issues only
+## Contributions
 
-[Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose) with synthetic examples. Pull requests are disabled. See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting guidance.
+Public issues and pull requests are closed.
 
 [MIT license](LICENSE)
