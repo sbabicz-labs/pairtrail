@@ -2,9 +2,9 @@
 
 See what happens when your Mac connects to a Bluetooth accessory. Pairtrail shows when encryption starts, how the devices asked to pair, and which checks failed. Select a flagged event to see the evidence and what to check next.
 
-[Watch the 32-second guide](docs/how-to.mp4) · [Build the app](#build-the-app) · [Analyze packets](#analyze-packets) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
+[Download v1.0.0 for Mac](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/how-to.mp4) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
 
-[![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](docs/how-to.mp4)
+[![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/how-to.mp4)
 
 ## Try it first
 
@@ -16,9 +16,12 @@ Pairtrail opens in **Show Demo** with two synthetic connections. No Bluetooth pe
 
 ## Build the app
 
-Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. From a checkout of the [release commit](#versions), run
+Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. To build the [pinned release](#versions), run
 
 ```sh
+git clone --no-checkout https://github.com/sbabicz-labs/pairtrail.git
+cd pairtrail
+git switch --detach 84fad67001c905dc44ad665e6951adbfba4e5291
 make test
 make app
 open dist/Pairtrail.app
@@ -84,6 +87,16 @@ See the Bluetooth SIG's [HCI event definitions](https://www.bluetooth.com/wp-con
 ## Versions
 
 Each [release](https://github.com/sbabicz-labs/pairtrail/releases) identifies its full source commit and provides a SHA-256 checksum for the app archive. Tags are protected against updates and deletion. Published release assets are immutable.
+
+| Version | Released | Source commit |
+| --- | --- | --- |
+| [v1.0.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.0.0) | 2026-12-23 | [`84fad67001c905dc44ad665e6951adbfba4e5291`](https://github.com/sbabicz-labs/pairtrail/commit/84fad67001c905dc44ad665e6951adbfba4e5291) |
+
+The [universal ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) has SHA-256 `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e`. Compare with [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/SHA256SUMS), or verify the downloaded archive against GitHub's signed release record with the GitHub CLI.
+
+```sh
+gh release verify-asset v1.0.0 Pairtrail-1.0.0-macOS-universal.zip -R sbabicz-labs/pairtrail
+```
 
 [CI](.github/workflows/ci.yml) runs on a 2 vCPU, 4 GB Namespace Linux runner. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it tests the decoder and stream reader and parses the SwiftUI sources. Building the actual interface requires macOS.
 
