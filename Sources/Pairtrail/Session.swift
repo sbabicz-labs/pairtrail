@@ -26,7 +26,9 @@ final class Session: ObservableObject {
 
     var devices: [String] {
         var seen = Set<String>()
-        return events.compactMap { seen.insert($0.device).inserted ? $0.device : nil }
+        var labels = events.compactMap { seen.insert($0.device).inserted ? $0.device : nil }
+        if let device, !seen.contains(device) { labels.insert(device, at: 0) }
+        return labels
     }
 
     var filtered: [Event] {
@@ -112,7 +114,6 @@ final class Session: ObservableObject {
         if events.count > 2000 {
             dropped += events.count - 2000
             events.removeFirst(events.count - 2000)
-            if let device, !events.contains(where: { $0.device == device }) { self.device = nil }
         }
     }
 

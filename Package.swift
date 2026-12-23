@@ -10,5 +10,6 @@ let excluded = ["App.swift", "Dashboard.swift", "MacDevices.swift", "MacWatcher.
 let package = Package(name: "Pairtrail", platforms: [.macOS(.v14)], targets: [
     .target(name: "TraceKit"),
     .testTarget(name: "TraceKitTests", dependencies: ["TraceKit"]),
+    .testTarget(name: "PairtrailTests", dependencies: ["Pairtrail", "TraceKit"]),
     .executableTarget(name: "Pairtrail", dependencies: ["TraceKit"], exclude: excluded),
 ])

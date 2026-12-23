@@ -1,0 +1,469 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:a832a4eb-6758-4030-aba0-06dd891f6925",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-23T20:22:42+00:00",
+    "authors": [
+      {
+        "name": "sbabicz-labs"
+      }
+    ],
+    "component": {
+      "supplier": {
+        "name": "sbabicz-labs"
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "type": "application",
+      "bom-ref": "app",
+      "name": "Pairtrail",
+      "version": "1.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/sbabicz-labs/pairtrail/commit/84fad67001c905dc44ad665e6951adbfba4e5291"
+        }
+      ],
+      "properties": [
+        {
+          "name": "pairtrail:archive",
+          "value": "Pairtrail-1.0.0-macOS-universal.zip"
+        },
+        {
+          "name": "pairtrail:architectures",
+          "value": "arm64,x86_64"
+        }
+      ],
+      "description": "The application hash covers the ZIP. Apple components are direct system imports. Their versions come from Mach-O load commands. Weak imports are optional."
+    },
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "Pairtrail scripts/sbom.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3db857d2b7f83322ee7e38325594fce0b3f941d864e929928c55638fa8f22636"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "file",
+      "bom-ref": "MacOS/Pairtrail",
+      "name": "Pairtrail.app/Contents/MacOS/Pairtrail",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b2ea09b843584eaf6ba1c08e7fc134fa092cfd6844a0f9592b0ca7c6daceedc3"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "Info.plist",
+      "name": "Pairtrail.app/Contents/Info.plist",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "397aed1fd9a49a53756f7d0aa1ad85c79bbae1c77e27388ae35c2918608c0e94"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "Resources/Pairtrail.icns",
+      "name": "Pairtrail.app/Contents/Resources/Pairtrail.icns",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a4a01f81c23c9941de32869673895bc3ee2bca961c35172d386f70f3434045fc"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "_CodeSignature/CodeResources",
+      "name": "Pairtrail.app/Contents/_CodeSignature/CodeResources",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3ba5bd19f340c0db5d52d9c77cc47639d3198a469f955a4d4fbc00b04198d003"
+        }
+      ]
+    },
+    {
+      "supplier": {
+        "name": "sbabicz-labs"
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "type": "library",
+      "bom-ref": "TraceKit",
+      "name": "TraceKit",
+      "version": "1.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/sbabicz-labs/pairtrail/tree/84fad67001c905dc44ad665e6951adbfba4e5291/Sources/TraceKit"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "bom-ref": "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+      "group": "Apple macOS",
+      "name": "Foundation",
+      "version": "5027.0.69",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/libobjc.A.dylib",
+      "group": "Apple macOS",
+      "name": "libobjc.A.dylib",
+      "version": "228.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/libSystem.B.dylib",
+      "group": "Apple macOS",
+      "name": "libSystem.B.dylib",
+      "version": "1359.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "framework",
+      "bom-ref": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+      "group": "Apple macOS",
+      "name": "AppKit",
+      "version": "2775.10.103",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "framework",
+      "bom-ref": "/System/Library/Frameworks/Combine.framework/Versions/A/Combine",
+      "group": "Apple macOS",
+      "name": "Combine",
+      "version": "3023.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "framework",
+      "bom-ref": "/System/Library/Frameworks/CoreBluetooth.framework/Versions/A/CoreBluetooth",
+      "group": "Apple macOS",
+      "name": "CoreBluetooth",
+      "version": "2700.51.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "framework",
+      "bom-ref": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+      "group": "Apple macOS",
+      "name": "CoreFoundation",
+      "version": "5027.0.69",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "framework",
+      "bom-ref": "/System/Library/Frameworks/IOBluetooth.framework/Versions/A/IOBluetooth",
+      "group": "Apple macOS",
+      "name": "IOBluetooth",
+      "version": "1.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "framework",
+      "bom-ref": "/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI",
+      "group": "Apple macOS",
+      "name": "SwiftUI",
+      "version": "8.0.84",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftCore.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftCore.dylib",
+      "version": "0.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftCoreAudio.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftCoreAudio.dylib",
+      "version": "482.102.10",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftCoreFoundation.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftCoreFoundation.dylib",
+      "version": "120.100.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftCoreImage.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftCoreImage.dylib",
+      "version": "3.0.0",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftDarwin.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftDarwin.dylib",
+      "version": "428.0.10",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftDispatch.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftDispatch.dylib",
+      "version": "1605.0.2",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftIOKit.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftIOKit.dylib",
+      "version": "1.0.0",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftMetal.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftMetal.dylib",
+      "version": "382.5.3",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftOSLog.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftOSLog.dylib",
+      "version": "10.0.0",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftObjectiveC.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftObjectiveC.dylib",
+      "version": "973.1.0",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftQuartzCore.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftQuartzCore.dylib",
+      "version": "5.0.0",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftSpatial.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftSpatial.dylib",
+      "version": "1.0.0",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftUniformTypeIdentifiers.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftUniformTypeIdentifiers.dylib",
+      "version": "917.0.1",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftXPC.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftXPC.dylib",
+      "version": "167.0.2",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswift_Concurrency.dylib",
+      "group": "Apple macOS",
+      "name": "libswift_Concurrency.dylib",
+      "version": "0.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftos.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftos.dylib",
+      "version": "1090.0.0",
+      "scope": "required",
+      "supplier": {
+        "name": "Apple"
+      }
+    },
+    {
+      "type": "library",
+      "bom-ref": "/usr/lib/swift/libswiftsimd.dylib",
+      "group": "Apple macOS",
+      "name": "libswiftsimd.dylib",
+      "version": "25.0.0",
+      "scope": "optional",
+      "supplier": {
+        "name": "Apple"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "app",
+      "dependsOn": [
+        "MacOS/Pairtrail",
+        "Info.plist",
+        "Resources/Pairtrail.icns",
+        "_CodeSignature/CodeResources"
+      ]
+    },
+    {
+      "ref": "MacOS/Pairtrail",
+      "dependsOn": [
+        "TraceKit",
+        "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+        "/usr/lib/libobjc.A.dylib",
+        "/usr/lib/libSystem.B.dylib",
+        "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+        "/System/Library/Frameworks/Combine.framework/Versions/A/Combine",
+        "/System/Library/Frameworks/CoreBluetooth.framework/Versions/A/CoreBluetooth",
+        "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+        "/System/Library/Frameworks/IOBluetooth.framework/Versions/A/IOBluetooth",
+        "/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI",
+        "/usr/lib/swift/libswiftCore.dylib",
+        "/usr/lib/swift/libswiftCoreAudio.dylib",
+        "/usr/lib/swift/libswiftCoreFoundation.dylib",
+        "/usr/lib/swift/libswiftCoreImage.dylib",
+        "/usr/lib/swift/libswiftDarwin.dylib",
+        "/usr/lib/swift/libswiftDispatch.dylib",
+        "/usr/lib/swift/libswiftIOKit.dylib",
+        "/usr/lib/swift/libswiftMetal.dylib",
+        "/usr/lib/swift/libswiftOSLog.dylib",
+        "/usr/lib/swift/libswiftObjectiveC.dylib",
+        "/usr/lib/swift/libswiftQuartzCore.dylib",
+        "/usr/lib/swift/libswiftSpatial.dylib",
+        "/usr/lib/swift/libswiftUniformTypeIdentifiers.dylib",
+        "/usr/lib/swift/libswiftXPC.dylib",
+        "/usr/lib/swift/libswift_Concurrency.dylib",
+        "/usr/lib/swift/libswiftos.dylib",
+        "/usr/lib/swift/libswiftsimd.dylib"
+      ]
+    },
+    {
+      "ref": "TraceKit",
+      "dependsOn": []
+    }
+  ]
+}

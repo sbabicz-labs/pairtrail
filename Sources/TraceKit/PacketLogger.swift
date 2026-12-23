@@ -5,8 +5,8 @@ package enum TraceError: LocalizedError {
 
     package var errorDescription: String? {
         switch self {
-        case .invalid(let n): "Invalid PacketLogger header at record \(n). Select an Apple .pklg trace."
-        case .truncated(let n): "Record \(n) is incomplete. Save the full trace or follow it as it grows."
+        case .invalid(let record): "Invalid PacketLogger header at record \(record). Select an Apple .pklg trace."
+        case .truncated(let record): "Record \(record) is incomplete. Save the full trace or follow it as it grows."
         case .notRegular: "Choose a regular local file, or use standard input for a stream."
         case .empty: "This trace contains no PacketLogger records."
         case .replaced: "The trace was replaced or shortened. Reopen it to start a new session."
@@ -40,8 +40,8 @@ package struct PacketLogger {
             if littleEndian == nil { littleEndian = header[offset] != 0 || header[offset + 1] != 0 }
             let little = littleEndian == true
             func field(_ start: Int) -> Int {
-                let i = offset + start
-                let value = header[i..<(i + 4)].reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+                let index = offset + start
+                let value = header[index..<(index + 4)].reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
                 return Int(little ? value.byteSwapped : value)
             }
             let length = field(0)
@@ -62,7 +62,7 @@ package struct PacketLogger {
                 } catch {
                     malformed += 1
                     // A damaged connection boundary makes outstanding handle mappings uncertain.
-                    if kind == 1 && [0x03, 0x05, 0x0e, 0x3e].contains(packet.first ?? 0) {
+                    if kind == 1 && (packet.isEmpty || [0x03, 0x05, 0x0e, 0x3e].contains(packet[0])) {
                         analyzer.reset()
                     }
                     event = nil

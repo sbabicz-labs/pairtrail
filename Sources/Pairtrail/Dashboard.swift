@@ -24,6 +24,8 @@ private extension Level {
 
 struct Dashboard: View {
     @ObservedObject var session: Session
+    @AppStorage("automaticUpdateChecks") private var automaticChecks = true
+    @State private var available: String?
     @Environment(\.colorScheme) private var scheme
     private var accent: Color { scheme == .dark ? .cyan : ocean }
 
@@ -50,6 +52,9 @@ struct Dashboard: View {
             .background(Color(nsColor: .textBackgroundColor))
         }
         .tint(accent)
+        .task(id: automaticChecks) {
+            available = automaticChecks ? await Updates.notice() : nil
+        }
     }
 
     private var sidebar: some View {
@@ -75,7 +80,13 @@ struct Dashboard: View {
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
-                Label("Local only", systemImage: "lock")
+                if let available, let url = URL(string: "\(Release.repository)/releases/tag/v\(available)") {
+                    Link("Update to \(available) available ↗", destination: url)
+                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(mint)
+                        .help("Run pairtrail update in Terminal.")
+                        .padding(.bottom, 8)
+                }
+                Label("Local analysis", systemImage: "lock")
                     .font(.system(size: 13, weight: .semibold))
                 Text("No uploads or saved history.")
                     .font(.system(size: 12)).foregroundStyle(.white.opacity(0.68))
@@ -162,6 +173,11 @@ struct Dashboard: View {
     }
 
     private var emptyState: some View {
+        if let device = session.device, !session.events.contains(where: { $0.device == device }) {
+            return ContentUnavailableView("No recent events for this connection", systemImage: "link",
+                description: Text("The filter is still active. Select All connections to see other devices."))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
         let watching = session.mode == .mac
         let title = session.flaggedOnly ? "No flagged events" : (session.running ? "Waiting for events" : "No connection events")
         let explanation = watching

@@ -62,6 +62,9 @@ enum PairtrailMain {
       pairtrail connect ID                      Request an authenticated link to a paired device
       pairtrail trace FILE|- [--device ID]       Read a .pklg file or binary standard input
       pairtrail demo                            Analyze the built-in sample
+      pairtrail --version                       Print the installed version
+      pairtrail update --check                  Check for an official update
+      pairtrail update [--sha256 HEX]           Verify and install the newest Mac release
       pairtrail --help                          Show this help
 
     Append --json for machine-readable output. Use the exact ID from paired or connected.
@@ -69,7 +72,7 @@ enum PairtrailMain {
     On Mac, no arguments open the app. --stdin sends a packet stream to the app window.
     """
 
-    @MainActor static func main() {
+    @MainActor static func main() async {
         var args = Array(CommandLine.arguments.dropFirst())
         #if os(macOS)
         if args.isEmpty || args == ["--stdin"] || args.first?.hasPrefix("-psn_") == true {
@@ -82,6 +85,17 @@ enum PairtrailMain {
         let output = Output(json: args.last == "--json")
         if output.json { args.removeLast() }
         do {
+            if args.first == "update" {
+                try await update(Array(args.dropFirst()), output: output)
+                return
+            }
+            #if os(macOS)
+            if !output.json, isatty(STDOUT_FILENO) != 0, isatty(STDERR_FILENO) != 0,
+               let command = args.first, ["paired", "connected", "watch", "connect", "trace", "demo"].contains(command),
+               let version = await Updates.notice() {
+                try? output.send(["latest": version], "Pairtrail \(version) available. Run pairtrail update.", to: .standardError)
+            }
+            #endif
             try run(args, output: output)
         } catch let error as POSIXError where error.code == .EPIPE {
             return
@@ -98,10 +112,25 @@ enum PairtrailMain {
         }
     }
 
+    private static func update(_ args: [String], output: Output) async throws {
+        let pinned = args.count == 2 && args.first == "--sha256" && Release.validHash(args[1])
+        guard args.isEmpty || args == ["--check"] || pinned else {
+            throw CLIError("Usage: pairtrail update [--check | --sha256 HEX] [--json]", 64)
+        }
+        #if os(macOS)
+        try await Updates.run(check: args == ["--check"], pin: pinned ? args[1] : nil, output: output)
+        #else
+        throw CLIError("App updates require macOS.")
+        #endif
+    }
+
     @MainActor private static func run(_ args: [String], output: Output) throws {
         let usage = CLIError("Invalid arguments. Run pairtrail --help for usage.", 64)
         guard let command = args.first else { throw usage }
         switch command {
+        case "--version", "version":
+            guard args.count == 1 else { throw usage }
+            try output.send(["version": Release.current], Release.current)
         case "help", "--help", "-h":
             guard args.count == 1 else { throw usage }
             try output.send(["help": help], help)

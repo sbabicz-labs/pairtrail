@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PairtrailApp: App {
     @StateObject private var session = Session()
+    @AppStorage("automaticUpdateChecks") private var automaticChecks = true
     var body: some Scene {
         Window("Pairtrail", id: "main") {
             Dashboard(session: session)
@@ -17,6 +18,9 @@ struct PairtrailApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1080, height: 710)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Toggle("Check for Updates Automatically", isOn: $automaticChecks)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Open Trace…") { session.chooseFile() }.keyboardShortcut("o")
                 Button("Watch Mac") { session.watch() }.keyboardShortcut("m", modifiers: [.command, .shift])

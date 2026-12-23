@@ -3,6 +3,8 @@ set -eu -o pipefail
 trap 'echo "CLI smoke check failed on line $LINENO" >&2' ERR
 bin="$1"
 "$bin" --help | grep 'pairtrail connected' >/dev/null
+version=$("$bin" --version)
+"$bin" --version --json | grep -F "\"version\":\"$version\"" >/dev/null
 "$bin" demo --json | head -1 >/dev/null
 demo=$("$bin" demo --json)
 test "$(printf '%s\n' "$demo" | grep -c '"type":"event"')" -eq 9
@@ -23,6 +25,11 @@ expect_error() {
     test "$expected" = "$actual"
     printf '%s\n' "$error" | grep '"type":"error"' >/dev/null
 }
+expect_error 64 update --sha256
+expect_error 64 update --sha256 bad
+expect_error 64 update --check extra
+expect_error 64 update --force
+expect_error 64 --version extra
 expect_error 64 connect
 expect_error 64 connect Speaker
 expect_error 64 connect pt-7192385c3c06 extra

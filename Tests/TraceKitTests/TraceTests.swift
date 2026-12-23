@@ -4,8 +4,8 @@ import Testing
 
 private func record(_ packet: [UInt8], at second: Int = 0, little: Bool = false) -> Data {
     var bytes = Data()
-    for n in [packet.count + 8, second, 123456] {
-        var value = little ? UInt32(n).littleEndian : UInt32(n).bigEndian
+    for field in [packet.count + 8, second, 123456] {
+        var value = little ? UInt32(field).littleEndian : UInt32(field).bigEndian
         withUnsafeBytes(of: &value) { bytes.append(contentsOf: $0) }
     }
     bytes.append(contentsOf: packet)
@@ -58,6 +58,19 @@ private func smp(_ opcode: UInt8, _ auth: UInt8, handle: UInt8 = 1, oob: UInt8 =
     #expect(throws: TraceError.self) { try parser.read(invalidTime) }
 }
 
+@Test func uncertainConnectionBoundariesClearTheSelectedDevice() throws {
+    let opening = PacketLogger.sample.prefix(34)
+    let encryption = record([1, 8, 4, 0, 64, 0, 0])
+    let synchronous = record([1, 3, 11, 0, 64, 0, 8, 8, 8, 8, 8, 8, 0, 0])
+    let resetCommand = record([0, 3, 12, 0])
+    for boundary in [record([1]), record([1, 14, 3, 1, 3, 12]), synchronous, resetCommand] {
+        var reader = PacketLogger(matching: { $0 == [1, 2, 3, 4, 5, 6] })
+        let events = try reader.read(opening + boundary + encryption + opening)
+        #expect(events.map(\.id) == [1, 4])
+        #expect(reader.malformed == (boundary == synchronous || boundary == resetCommand ? 0 : 1))
+    }
+}
+
 @Test func matchesOnlyFreshOppositeDirectionOffersOnTheSameLink() throws {
     let response = smp(2, 9)
     let disconnect = record([1, 5, 4, 0, 1, 0, 19])
@@ -80,15 +93,15 @@ private func smp(_ opcode: UInt8, _ auth: UInt8, handle: UInt8 = 1, oob: UInt8 =
 }
 
 @Test func distinguishesIdentityProtectionFromEncryption() throws {
-    for (a, b, oob, expected): (UInt8, UInt8, UInt8, String) in [
-        (9, 9, 0, "No identity check requested"),
-        (9, 13, 0, "Pairing capabilities exchanged"),
-        (13, 9, 0, "Pairing capabilities exchanged"),
-        (9, 9, 1, "Pairing capabilities exchanged"),
-        (5, 13, 0, "Legacy pairing proposed"),
+    for (exchange, expected) in [
+        (smp(1, 9) + smp(2, 9), "No identity check requested"),
+        (smp(1, 9) + smp(2, 13), "Pairing capabilities exchanged"),
+        (smp(1, 13) + smp(2, 9), "Pairing capabilities exchanged"),
+        (smp(1, 9, oob: 1) + smp(2, 9), "Pairing capabilities exchanged"),
+        (smp(1, 5) + smp(2, 13), "Legacy pairing proposed")
     ] {
         var parser = PacketLogger()
-        let events = try parser.read(smp(1, a, oob: oob) + smp(2, b))
+        let events = try parser.read(exchange)
         #expect(events.last?.title == expected)
     }
 
@@ -126,9 +139,9 @@ private func smp(_ opcode: UInt8, _ auth: UInt8, handle: UInt8 = 1, oob: UInt8 =
     let unrelated = record([1, 0x3e, 2, 2, 0]) + record([0xfc, 72, 105]) + record([3, 1, 16, 2, 0, 5, 3])
     #expect(try reader.read(unrelated).isEmpty)
     #expect(reader.malformed == 0)
-    for p: [UInt8] in [[1], [1, 0x3e, 0], [1, 0x59, 4, 0, 0, 0, 1], [0, 17, 4, 1, 1],
+    for packet: [UInt8] in [[1], [1, 0x3e, 0], [1, 0x59, 4, 0, 0, 0, 1], [0, 17, 4, 1, 1],
                        [3, 1, 0, 1, 0, 0], [2, 1, 0, 5, 0, 1, 0, 6, 0, 1], [1, 6, 3, 0, 0, 255]] {
-        #expect(try reader.read(record(p)).isEmpty)
+        #expect(try reader.read(record(packet)).isEmpty)
     }
     #expect(reader.malformed == 7)
     #expect(try reader.read(record([1, 6, 3, 0, 1, 0])).first?.title == "Authentication completed")

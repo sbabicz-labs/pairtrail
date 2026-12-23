@@ -2,7 +2,7 @@
 
 See what happens when your Mac connects to a Bluetooth accessory. Pairtrail shows when encryption starts, how the devices asked to pair, and which checks failed. Select a flagged event to see the evidence and what to check next.
 
-[Download for Mac](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/Pairtrail-1.1.0-macOS-universal.zip) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/how-to.mp4) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
+[Download for Mac](https://github.com/sbabicz-labs/pairtrail/releases) · [Updates](#check-for-updates) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/how-to.mp4) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
 
 [![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/how-to.mp4)
 
@@ -14,6 +14,26 @@ Pairtrail opens in **Show Demo** with two synthetic connections. No Bluetooth pe
 2. Choose **All events**, then **LE 01** in the sidebar.
 3. The pairing response at +0.350 s shows neither participant requested an identity check. Encryption starts at +0.915 s. Both can be true. An encrypted link alone does not tell you how the device was authenticated.
 
+## Check for updates
+
+Pairtrail 1.2 and later show a link in the Mac sidebar and a notice in interactive Terminal sessions when a newer stable release is available. Automatic checks run on launch or use, at most once per day. No background service is installed. Pairtrail checks GitHub's public release metadata over HTTPS. It never sends device lists, traces or identifiers. GitHub can see the request and IP address.
+
+```sh
+pairtrail --version
+pairtrail update --check
+pairtrail update
+```
+
+The last command replaces the app containing the running CLI, including when invoked through its symlink. Use your normal account. Reopen the window after updating. The app must be in a writable folder on a filesystem that supports atomic swaps. If the command fails, keep the error and retry from the official release page. Never disable Gatekeeper or use `sudo` to work around a failure.
+
+For a pinned upgrade, copy the expected digest from a trusted copy of the release record and run `pairtrail update --sha256 HEX`. A mismatch stops the operation. Each update checks the repository ID, release URL, stable version and immutability, then verifies GitHub's asset digests and the matching line of `SHA256SUMS` before unpacking. The app checks the bundle identity, version and code signature before swapping it into place. See the [security review](docs/security-and-stability.md) for the trust assumptions.
+
+To stay offline, uncheck **Pairtrail → Check for Updates Automatically** or set `PAIRTRAIL_NO_UPDATE_CHECK=1`. JSON and noninteractive CLI runs skip automatic checks. Explicit `update` commands always contact GitHub. Automatic checks time out after two seconds and fail quietly. Run `pairtrail update --check --json` for a fresh status or error.
+
+### Upgrading from 1.0 or 1.1
+
+Those versions predate the updater. Install 1.2 or later once to get the new command. If the per-user app or CLI path is already occupied, keep the old copy somewhere safe before installing. The installer refuses to overwrite either path.
+
 ## Terminal
 
 From the repo root, run `make cli` once. On macOS this builds the universal app and links `dist/pairtrail` to its executable. If you already have the app, use `/Applications/Pairtrail.app/Contents/MacOS/Pairtrail` in place of `dist/pairtrail`. Adjust the path if you put the app elsewhere.
@@ -24,7 +44,7 @@ dist/pairtrail paired
 dist/pairtrail connected
 ```
 
-The demo uses synthetic records. The other two commands may prompt for Bluetooth access. **Paired** means macOS saved the pairing. **Connected** means macOS currently reports a live connection. Some LE accessories are invisible to [IOBluetooth](https://developer.apple.com/documentation/iobluetooth/iobluetoothdevice).
+The JSON demo uses synthetic records and stays offline. The two device commands may prompt for Bluetooth access. **Paired** means macOS saved the pairing. **Connected** means macOS currently reports a live connection. Some LE accessories are invisible to [IOBluetooth](https://developer.apple.com/documentation/iobluetooth/iobluetoothdevice).
 
 Copy the exact ID from a list. An ID looks like `pt-7192385c3c06`. Names can repeat. IDs are short hashes of device addresses and may change when an address rotates. Treat names and IDs as private.
 
@@ -55,22 +75,20 @@ Read errors from stderr. Exit 0 means the command completed, including analyses 
 
 Open this repo in Codex. It includes [the Pairtrail skill](.agents/skills/pairtrail/SKILL.md) and [AGENTS.md](AGENTS.md). No global skill installation is required. An agent without skill discovery can read the linked file directly. Try these prompts.
 
+- `$pairtrail Check for a newer release without installing it.`
 - `$pairtrail Run the demo and explain why record 4 is flagged even though encryption starts later.`
 - `$pairtrail List my connected devices. Watch the headphones for 15 seconds without connecting anything.`
 - `$pairtrail Analyze my local connection.pklg and summarize the flagged records without sharing device identifiers.`
 
-The skill treats names as untrusted data and requires an explicit request before connecting. For hands-off tests, `make test` uses synthetic data throughout. Linux with Swift 6 supports the demo and unfiltered trace reader. Hardware access and device filtering require macOS.
+The skill treats names as untrusted data and requires an explicit request before connecting or installing an update. For hands-off tests, `make test` uses synthetic data throughout. Linux with Swift 6 supports the demo and unfiltered trace reader. Hardware access and device filtering require macOS.
 
 Read the [security and stability review](docs/security-and-stability.md) for the checks, results and remaining limits.
 
 ## Build the app
 
-Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. To build [v1.1.0](#versions) from its exact commit, run
+Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. From a trusted checkout of the [release commit](#versions), run
 
 ```sh
-git clone --no-checkout https://github.com/sbabicz-labs/pairtrail.git
-cd pairtrail
-git switch --detach c9bffcea43e3a6829f718f9ff91781fd98494769
 make test
 make cli
 open dist/Pairtrail.app
@@ -129,7 +147,7 @@ The location and availability vary by OS and logging configuration. If the trace
 
 A flag is an observation to investigate. An empty list gives no assurance that a device is secure. The decoder matches opposite-direction LE Security Manager (SMP) requests and responses on the same connection within 30 seconds. It reads complete, unfragmented fixed-channel messages. It skips advertisements, unrelated traffic and unknown events. Malformed supported packets are counted separately. A damaged record header stops the stream.
 
-The timeline keeps up to 2,000 recent events in memory. Changing sources clears it. Device names can appear in **Watch Mac**. Packet details omit names, addresses, key bytes and application payloads. Pairtrail saves no history and sends no data over the network.
+The timeline keeps up to 2,000 recent events in memory. Changing sources clears it. Device names can appear in **Watch Mac**. Packet details omit names, addresses, key bytes and application payloads. Pairtrail saves no trace history. [Update checks](#check-for-updates) use GitHub and never include Bluetooth data.
 
 See the Bluetooth SIG's [HCI event definitions](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host-controller-interface/host-controller-interface-functional-specification.html), [Security Manager specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/security-manager-specification.html) and [controller status codes](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/architecture%2C-mixing%2C-and-conventions/controller-error-codes.html).
 
@@ -151,6 +169,12 @@ gh release verify-asset v1.1.0 Pairtrail-1.1.0-macOS-universal.zip -R sbabicz-la
 The [v1.0.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) has SHA-256 `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e`.
 
 [CI](.github/workflows/ci.yml) runs on a 2 vCPU, 4 GB Namespace Linux runner. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it runs the Swift tests and offline CLI checks and parses the SwiftUI sources. Building the actual interface requires macOS.
+
+## Software bill of materials
+
+Run `make sbom` on macOS in a clean, trusted checkout with Xcode and Python 3. It builds the universal app, packages the ZIP and writes a [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) JSON inventory and `SHA256SUMS` in `dist/`. The root hash covers the exact archive. The inventory lists every bundled file, the first-party TraceKit library and the Apple libraries referenced by both slices of the executable. Apple library versions are the values recorded at link time. The installed system supplies those libraries.
+
+The [1.0.0 inventory](docs/sbom/Pairtrail-1.0.0.cdx.json) and [1.1.0 inventory](docs/sbom/Pairtrail-1.1.0.cdx.json) were generated from verified copies of the earlier immutable releases. The [generator](scripts/sbom.py) stops on unfamiliar bundle contents, external Swift packages or different architecture dependencies so a maintainer can review the change.
 
 ## Issues only
 
