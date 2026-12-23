@@ -220,31 +220,62 @@ See the Bluetooth SIG's [HCI event definitions](https://www.bluetooth.com/wp-con
 
 ## Versions
 
-Each [release](https://github.com/sbabicz-labs/pairtrail/releases) identifies its full source commit and provides a SHA-256 checksum for the app archive. Tags are protected against updates and deletion. Published release assets are immutable.
+Each [release](https://github.com/sbabicz-labs/pairtrail/releases) has a permanent tag and immutable files. The tag rules block changes and deletion for everyone, including administrators. The [release procedure](RELEASE.md) records the full commit in this table after publication because a commit cannot include its own hash.
 
-| Version | Released | Source commit |
+| Version | Date | Commit |
 | --- | --- | --- |
-| [v1.3.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.3.0) | 2026-12-23 | [`521e513a3107f9a3a26b701ae5e105b5a9c6ded1`](https://github.com/sbabicz-labs/pairtrail/commit/521e513a3107f9a3a26b701ae5e105b5a9c6ded1) |
-| [v1.2.1](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.2.1) | 2026-12-23 | [`9848fa62ac8bf8787aacb4b2bb1466f5e6d705b7`](https://github.com/sbabicz-labs/pairtrail/commit/9848fa62ac8bf8787aacb4b2bb1466f5e6d705b7) |
-| [v1.2.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.2.0) | 2026-12-23 | [`865c11436ae4764d864c53e5a01eedbea4914a51`](https://github.com/sbabicz-labs/pairtrail/commit/865c11436ae4764d864c53e5a01eedbea4914a51) |
-| [v1.1.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.1.0) | 2026-12-23 | [`c9bffcea43e3a6829f718f9ff91781fd98494769`](https://github.com/sbabicz-labs/pairtrail/commit/c9bffcea43e3a6829f718f9ff91781fd98494769) |
-| [v1.0.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.0.0) | 2026-12-23 | [`84fad67001c905dc44ad665e6951adbfba4e5291`](https://github.com/sbabicz-labs/pairtrail/commit/84fad67001c905dc44ad665e6951adbfba4e5291) |
+| v1.3.0 | 2026-12-23 | `521e513a3107f9a3a26b701ae5e105b5a9c6ded1` |
+| v1.2.1 | 2026-12-23 | `9848fa62ac8bf8787aacb4b2bb1466f5e6d705b7` |
+| v1.2.0 | 2026-12-23 | `865c11436ae4764d864c53e5a01eedbea4914a51` |
+| v1.1.0 | 2026-12-23 | `c9bffcea43e3a6829f718f9ff91781fd98494769` |
+| v1.0.0 | 2026-12-23 | `84fad67001c905dc44ad665e6951adbfba4e5291` |
 
-The [v1.3.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0-macOS-universal.zip) has SHA-256 `bf8e9d2246d5ff4d75c5094a1863031c95e9a530e0127ddc23bd5292fdcb3103`. To verify it against GitHub's signed release record, follow the [manual verification instructions](#download-and-verify-manually).
+### Get exactly one version
 
-The [v1.2.1 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1-macOS-universal.zip) has SHA-256 `87834ca75b2fe5309fefe812719e7776c1cd5c042c2574495396151e7a23c58f`.
+Use the [SHA-256 installer](#install-on-macos) for [v1.3.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.3.0) or [build from the full commit](#build-the-app). To download and check all four files, run this block in an empty directory with GitHub CLI.
 
-The [v1.2.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.0/Pairtrail-1.2.0-macOS-universal.zip) has SHA-256 `25447c57f0a67c3e5acc30d6c948175b82e8a9fcd526718a51bc9e8f4bb6a7e5`.
+```sh
+(
+  set -eu
+  gh release download v1.3.0 -R sbabicz-labs/pairtrail
+  shasum -a 256 -c - <<'SHA256'
+bf8e9d2246d5ff4d75c5094a1863031c95e9a530e0127ddc23bd5292fdcb3103  Pairtrail-1.3.0-macOS-universal.zip
+232fb6dd65c3488e6e2e244fa4000a75c1408a6ea5d3723cdc52016cf20a36dd  Pairtrail-1.3.0.cdx.json
+48c0aebe6ba87341c7494932682ddb1f827368190403e033bcd608987744fabd  how-to.mp4
+740ee7ae76baa66fea6c83dd4587ef6102be25b10cebe945098865822407f3cf  SHA256SUMS
+SHA256
+)
+```
 
-The [v1.1.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/Pairtrail-1.1.0-macOS-universal.zip) has SHA-256 `49df62342038017dc90096d26519b83bbff1ca920e6ab174b7178e3c34c6830d`.
+<details>
+<summary>Earlier Mac downloads and SHA-256 checksums</summary>
 
-The [v1.0.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) has SHA-256 `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e`.
+| Release | Archive | SHA-256 |
+| --- | --- | --- |
+| [v1.2.1](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.2.1) | [ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1-macOS-universal.zip) | `87834ca75b2fe5309fefe812719e7776c1cd5c042c2574495396151e7a23c58f` |
+| [v1.2.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.2.0) | [ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.0/Pairtrail-1.2.0-macOS-universal.zip) | `25447c57f0a67c3e5acc30d6c948175b82e8a9fcd526718a51bc9e8f4bb6a7e5` |
+| [v1.1.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.1.0) | [ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/Pairtrail-1.1.0-macOS-universal.zip) | `49df62342038017dc90096d26519b83bbff1ca920e6ab174b7178e3c34c6830d` |
+| [v1.0.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.0.0) | [ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) | `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e` |
+
+</details>
+
+### Check a version
+
+Compare the remote tag with the full commit above. Verify GitHub’s signed release record and the downloaded ZIP before opening it. For another file, use its exact filename in the last command.
+
+```sh
+git ls-remote --refs https://github.com/sbabicz-labs/pairtrail.git refs/tags/v1.3.0
+gh release verify v1.3.0 -R sbabicz-labs/pairtrail
+gh release verify-asset v1.3.0 Pairtrail-1.3.0-macOS-universal.zip -R sbabicz-labs/pairtrail
+```
+
+In a source checkout, `git rev-parse HEAD` shows the commit you have. The tip of `main` may already include newer documentation.
 
 [CI](.github/workflows/ci.yml) runs on a 1 vCPU, 2 GB Namespace Linux runner with one Swift build job. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it runs the Swift tests and offline CLI checks and parses the SwiftUI sources. Building the actual interface requires macOS.
 
 ## Software bill of materials
 
-Download the [v1.3.0 CycloneDX SBOM](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0.cdx.json) and [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/SHA256SUMS). Its SHA-256 is `232fb6dd65c3488e6e2e244fa4000a75c1408a6ea5d3723cdc52016cf20a36dd`.
+Download the [v1.3.0 CycloneDX SBOM](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0.cdx.json) and [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/SHA256SUMS). The SBOM’s SHA-256 is `232fb6dd65c3488e6e2e244fa4000a75c1408a6ea5d3723cdc52016cf20a36dd`.
 
 Run `make sbom` on macOS in a clean, trusted checkout with Xcode and Python 3. It builds the universal app, packages the ZIP and writes a [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) JSON inventory and `SHA256SUMS` in `dist/`. The root hash covers the exact archive. The inventory lists every bundled file, the first-party TraceKit library and the Apple libraries referenced by both slices of the executable. Apple library versions are the values recorded at link time. The installed system supplies those libraries.
 
