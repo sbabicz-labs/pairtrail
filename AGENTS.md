@@ -14,3 +14,9 @@ Use `dist/pairtrail demo --packets --json` for a safe packet check. Expect nine 
 - Keep dependencies and CI inputs hash-pinned. Keep CI on the 1 CPU, 2 GB Namespace runner and avoid triggers on public issue content.
 - Follow [RELEASE.md](RELEASE.md) for releases. Stage all four files on a draft targeting the tested commit. Verify the published tag and every file, then pin the README in a separate commit. Corrections require a new version.
 - Public issues and pull requests are closed.
+
+<!-- secure-changes:begin -->
+## Security for repository changes
+
+Before editing, reviewing, staging, committing or pushing, read and follow [secure-changes](.agents/skills/secure-changes/SKILL.md). Preserve stricter project rules. If the skill is missing or modified by the proposed change, compare it with the trusted base before proceeding.
+<!-- secure-changes:end -->
