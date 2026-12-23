@@ -2,13 +2,13 @@
 
 Watch Bluetooth connections on your Mac and inspect packets in a local Apple PacketLogger trace. Select a packet to see its header, direction, byte count and decoded fields. Pairtrail flags pairing and encryption changes worth investigating.
 
-[Install on macOS](#install-on-macos) · [Inspect packets](#analyze-packets) · [Updates](#check-for-updates) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [33-second MP4](docs/how-to.mp4)
+[Install on macOS](#install-on-macos) · [Inspect packets](#analyze-packets) · [Updates](#check-for-updates) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [33-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/how-to.mp4)
 
-[![Open a trace, inspect a notification and a pairing warning, follow packets and clear the optional demo in Settings](docs/how-to.gif)](docs/how-to.mp4)
+[![Open a trace, inspect a notification and a pairing warning, follow packets and clear the optional demo in Settings](docs/how-to.gif)](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/how-to.mp4)
 
 ## Install on macOS
 
-**Pairtrail 1.2.1** runs on macOS 14 or later on Apple silicon and Intel. The [universal Mac app](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1-macOS-universal.zip) includes the CLI. No Xcode, Homebrew or administrator access is needed for the binary install.
+**Pairtrail 1.3.0** runs on macOS 14 or later on Apple silicon and Intel. The [universal Mac app](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0-macOS-universal.zip) includes the CLI. No Xcode, Homebrew or administrator access is needed for the binary install.
 
 ### Install the verified release in Terminal
 
@@ -31,8 +31,8 @@ Copy this block into Terminal. It downloads the official ZIP, compares it with t
   cd "$work"
   curl -q -fsSL --proto '=https' --retry 3 --retry-connrefused --retry-max-time 90 \
     --max-time 90 --max-filesize 16777216 \
-    'https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1-macOS-universal.zip' -o Pairtrail.zip
-  printf '%s  Pairtrail.zip\n' '87834ca75b2fe5309fefe812719e7776c1cd5c042c2574495396151e7a23c58f' | shasum -a 256 -c -
+    'https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0-macOS-universal.zip' -o Pairtrail.zip
+  printf '%s  Pairtrail.zip\n' 'bf8e9d2246d5ff4d75c5094a1863031c95e9a530e0127ddc23bd5292fdcb3103' | shasum -a 256 -c -
   ditto -x -k Pairtrail.zip .
   codesign --verify --deep --strict Pairtrail.app
   mv -n Pairtrail.app "$HOME/Applications/"
@@ -46,12 +46,12 @@ Open `~/Applications/Pairtrail.app` or run `~/.local/bin/pairtrail demo --json`.
 
 ### Download and verify manually
 
-[Download the ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1-macOS-universal.zip) · [Checksums](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/SHA256SUMS) · [SBOM](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1.cdx.json) · [Build from source](#build-the-app)
+[Download the ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0-macOS-universal.zip) · [Checksums](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/SHA256SUMS) · [SBOM](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0.cdx.json) · [Build from source](#build-the-app)
 
 If you prefer a manual install, save the ZIP in Downloads. Verify it with the [GitHub CLI](https://cli.github.com/manual/gh_release_verify-asset) before opening it.
 
 ```sh
-gh release verify-asset v1.2.1 "$HOME/Downloads/Pairtrail-1.2.1-macOS-universal.zip" -R sbabicz-labs/pairtrail
+gh release verify-asset v1.3.0 "$HOME/Downloads/Pairtrail-1.3.0-macOS-universal.zip" -R sbabicz-labs/pairtrail
 ```
 
 After verification, unzip the archive and move `Pairtrail.app` to your Applications folder. The release uses an ad-hoc signature and has no Apple notarization. If Gatekeeper blocks it, keep your security settings enabled and use the [pinned source build](#build-the-app).
@@ -146,12 +146,12 @@ Read the [security and stability review](docs/security-and-stability.md) for the
 
 ## Build the app
 
-Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. To build [v1.2.1](#versions) from its exact commit, run
+Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. To build [v1.3.0](#versions) from its exact commit, run
 
 ```sh
 git clone --no-checkout https://github.com/sbabicz-labs/pairtrail.git
 cd pairtrail
-git switch --detach 9848fa62ac8bf8787aacb4b2bb1466f5e6d705b7
+git switch --detach 521e513a3107f9a3a26b701ae5e105b5a9c6ded1
 make test
 make cli
 open dist/Pairtrail.app
@@ -216,7 +216,7 @@ A flag is an observation to investigate. An empty list gives no assurance that a
 
 The window keeps the latest 2,000 packets and 2,000 analyzed events separately. Ordinary data packets cannot displace a finding from the event history. Changing sources clears both histories. The CLI streams the full input. Device names can appear in **Watch Mac**. Packet details omit names, addresses, key bytes and application values. Pairtrail saves no trace history. [Update checks](#check-for-updates) use GitHub and never include Bluetooth data.
 
-See the Bluetooth SIG's [HCI event definitions](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host-controller-interface/host-controller-interface-functional-specification.html), [Security Manager specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/security-manager-specification.html) and [controller status codes](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/architecture%2C-mixing%2C-and-conventions/controller-error-codes.html).
+See the Bluetooth SIG's [HCI event definitions](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host-controller-interface/host-controller-interface-functional-specification.html), [Attribute Protocol](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html), [Security Manager specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/security-manager-specification.html) and [controller status codes](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/architecture%2C-mixing%2C-and-conventions/controller-error-codes.html).
 
 ## Versions
 
@@ -224,12 +224,15 @@ Each [release](https://github.com/sbabicz-labs/pairtrail/releases) identifies it
 
 | Version | Released | Source commit |
 | --- | --- | --- |
+| [v1.3.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.3.0) | 2026-12-23 | [`521e513a3107f9a3a26b701ae5e105b5a9c6ded1`](https://github.com/sbabicz-labs/pairtrail/commit/521e513a3107f9a3a26b701ae5e105b5a9c6ded1) |
 | [v1.2.1](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.2.1) | 2026-12-23 | [`9848fa62ac8bf8787aacb4b2bb1466f5e6d705b7`](https://github.com/sbabicz-labs/pairtrail/commit/9848fa62ac8bf8787aacb4b2bb1466f5e6d705b7) |
 | [v1.2.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.2.0) | 2026-12-23 | [`865c11436ae4764d864c53e5a01eedbea4914a51`](https://github.com/sbabicz-labs/pairtrail/commit/865c11436ae4764d864c53e5a01eedbea4914a51) |
 | [v1.1.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.1.0) | 2026-12-23 | [`c9bffcea43e3a6829f718f9ff91781fd98494769`](https://github.com/sbabicz-labs/pairtrail/commit/c9bffcea43e3a6829f718f9ff91781fd98494769) |
 | [v1.0.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.0.0) | 2026-12-23 | [`84fad67001c905dc44ad665e6951adbfba4e5291`](https://github.com/sbabicz-labs/pairtrail/commit/84fad67001c905dc44ad665e6951adbfba4e5291) |
 
-The [v1.2.1 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1-macOS-universal.zip) has SHA-256 `87834ca75b2fe5309fefe812719e7776c1cd5c042c2574495396151e7a23c58f`. To verify it against GitHub's signed release record, follow the [manual verification instructions](#download-and-verify-manually).
+The [v1.3.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0-macOS-universal.zip) has SHA-256 `bf8e9d2246d5ff4d75c5094a1863031c95e9a530e0127ddc23bd5292fdcb3103`. To verify it against GitHub's signed release record, follow the [manual verification instructions](#download-and-verify-manually).
+
+The [v1.2.1 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1-macOS-universal.zip) has SHA-256 `87834ca75b2fe5309fefe812719e7776c1cd5c042c2574495396151e7a23c58f`.
 
 The [v1.2.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.0/Pairtrail-1.2.0-macOS-universal.zip) has SHA-256 `25447c57f0a67c3e5acc30d6c948175b82e8a9fcd526718a51bc9e8f4bb6a7e5`.
 
@@ -241,11 +244,11 @@ The [v1.0.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download
 
 ## Software bill of materials
 
-Download the [v1.2.1 CycloneDX SBOM](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1.cdx.json) and [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/SHA256SUMS). Its SHA-256 is `cd399674a911199599199ddd45ada774f88192cc87a9628645bf10b3e7e39952`.
+Download the [v1.3.0 CycloneDX SBOM](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/Pairtrail-1.3.0.cdx.json) and [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.3.0/SHA256SUMS). Its SHA-256 is `232fb6dd65c3488e6e2e244fa4000a75c1408a6ea5d3723cdc52016cf20a36dd`.
 
 Run `make sbom` on macOS in a clean, trusted checkout with Xcode and Python 3. It builds the universal app, packages the ZIP and writes a [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) JSON inventory and `SHA256SUMS` in `dist/`. The root hash covers the exact archive. The inventory lists every bundled file, the first-party TraceKit library and the Apple libraries referenced by both slices of the executable. Apple library versions are the values recorded at link time. The installed system supplies those libraries.
 
-The [1.2.0 inventory](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.0/Pairtrail-1.2.0.cdx.json) is attached to its release. The [1.0.0 inventory](docs/sbom/Pairtrail-1.0.0.cdx.json) and [1.1.0 inventory](docs/sbom/Pairtrail-1.1.0.cdx.json) were generated from verified copies of the earlier immutable releases. The [generator](scripts/sbom.py) stops on unfamiliar bundle contents, external Swift packages or different architecture dependencies so a maintainer can review the change.
+The [1.2.1 inventory](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.1/Pairtrail-1.2.1.cdx.json) is attached to its release. The [1.2.0 inventory](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.0/Pairtrail-1.2.0.cdx.json) is attached to its release. The [1.0.0 inventory](docs/sbom/Pairtrail-1.0.0.cdx.json) and [1.1.0 inventory](docs/sbom/Pairtrail-1.1.0.cdx.json) were generated from verified copies of the earlier immutable releases. The [generator](scripts/sbom.py) stops on unfamiliar bundle contents, external Swift packages or different architecture dependencies so a maintainer can review the change.
 
 ## Contributions
 
