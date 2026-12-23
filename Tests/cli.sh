@@ -1,5 +1,6 @@
 #!/bin/bash
 set -eu -o pipefail
+trap 'echo "CLI smoke check failed on line $LINENO" >&2' ERR
 bin="$1"
 "$bin" --help | grep 'pairtrail connected' >/dev/null
 "$bin" demo --json | head -1 >/dev/null

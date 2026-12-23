@@ -25,7 +25,19 @@ struct Output {
             data = Data(text().utf8)
         }
         data.append(10)
-        try file.write(contentsOf: data)
+        // FileHandle can lose the underlying EPIPE on Linux.
+        try data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
+            guard let start = buffer.baseAddress else { return }
+            var sent = 0
+            while sent < buffer.count {
+                let count = write(file.fileDescriptor, start.advanced(by: sent), buffer.count - sent)
+                if count < 0 && errno == EINTR { continue }
+                guard count > 0 else {
+                    throw POSIXError(count == 0 ? .EIO : POSIXErrorCode(rawValue: errno) ?? .EIO)
+                }
+                sent += count
+            }
+        }
     }
 
     func event(_ event: Event) throws {
@@ -71,9 +83,9 @@ enum PairtrailMain {
         if output.json { args.removeLast() }
         do {
             try run(args, output: output)
+        } catch let error as POSIXError where error.code == .EPIPE {
+            return
         } catch {
-            let cause = (error as NSError).userInfo[NSUnderlyingErrorKey] as? POSIXError
-            if (error as? POSIXError)?.code == .EPIPE || cause?.code == .EPIPE { return }
             let code = (error as? CLIError)?.code ?? 1
             struct Failure: Encodable {
                 let type = "error"
