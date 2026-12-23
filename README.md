@@ -2,9 +2,9 @@
 
 See what happens when your Mac connects to a Bluetooth accessory. Pairtrail shows when encryption starts, how the devices asked to pair, and which checks failed. Select a flagged event to see the evidence and what to check next.
 
-[Download for Mac](https://github.com/sbabicz-labs/pairtrail/releases) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/how-to.mp4) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
+[Download for Mac](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/Pairtrail-1.1.0-macOS-universal.zip) · [Terminal](#terminal) · [Agent skill](#use-with-an-agent) · [Build from source](#build-the-app) · [32-second MP4](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/how-to.mp4) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
 
-[![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/how-to.mp4)
+[![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/how-to.mp4)
 
 ## Try it first
 
@@ -65,9 +65,12 @@ Read the [security and stability review](docs/security-and-stability.md) for the
 
 ## Build the app
 
-Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. From a checkout of the [release commit](#versions), run
+Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. To build [v1.1.0](#versions) from its exact commit, run
 
 ```sh
+git clone --no-checkout https://github.com/sbabicz-labs/pairtrail.git
+cd pairtrail
+git switch --detach c9bffcea43e3a6829f718f9ff91781fd98494769
 make test
 make cli
 open dist/Pairtrail.app
@@ -136,13 +139,16 @@ Each [release](https://github.com/sbabicz-labs/pairtrail/releases) identifies it
 
 | Version | Released | Source commit |
 | --- | --- | --- |
+| [v1.1.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.1.0) | 2026-12-23 | [`c9bffcea43e3a6829f718f9ff91781fd98494769`](https://github.com/sbabicz-labs/pairtrail/commit/c9bffcea43e3a6829f718f9ff91781fd98494769) |
 | [v1.0.0](https://github.com/sbabicz-labs/pairtrail/releases/tag/v1.0.0) | 2026-12-23 | [`84fad67001c905dc44ad665e6951adbfba4e5291`](https://github.com/sbabicz-labs/pairtrail/commit/84fad67001c905dc44ad665e6951adbfba4e5291) |
 
-The [v1.0.0 universal ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) has SHA-256 `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e`. Compare with [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/SHA256SUMS), or verify the downloaded archive against GitHub's signed release record with the GitHub CLI.
+The [v1.1.0 universal ZIP](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/Pairtrail-1.1.0-macOS-universal.zip) has SHA-256 `49df62342038017dc90096d26519b83bbff1ca920e6ab174b7178e3c34c6830d`. Compare with [SHA256SUMS](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.1.0/SHA256SUMS), or verify the downloaded archive against GitHub's signed release record with the GitHub CLI.
 
 ```sh
-gh release verify-asset v1.0.0 Pairtrail-1.0.0-macOS-universal.zip -R sbabicz-labs/pairtrail
+gh release verify-asset v1.1.0 Pairtrail-1.1.0-macOS-universal.zip -R sbabicz-labs/pairtrail
 ```
+
+The [v1.0.0 archive](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.0.0/Pairtrail-1.0.0-macOS-universal.zip) has SHA-256 `8fa9880ba6bcbae8ac6a49c4d1ea696556692ac025eff962413b8fed92ca8c0e`.
 
 [CI](.github/workflows/ci.yml) runs on a 2 vCPU, 4 GB Namespace Linux runner. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it runs the Swift tests and offline CLI checks and parses the SwiftUI sources. Building the actual interface requires macOS.
 
