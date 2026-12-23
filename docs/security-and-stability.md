@@ -1,5 +1,11 @@
 # Security and stability review
 
+## Pairtrail 1.2.1 · 2026-12-23
+
+**Low · Update preference handling.** Running the 1.2.0 executable directly produced a macOS preferences diagnostic on standard error because it opened its own bundle identifier as a separate defaults suite. The CLI symlink could have a different main bundle. The [fix](../Sources/Pairtrail/Updates.swift#L21) uses standard preferences in the app and the app's named domain through the symlink. Both paths respected the enabled and disabled setting in an isolated domain test. The [online smoke test](../Tests/update-check.sh) failed on 1.2.0 and passed on 1.2.1. Run it explicitly with `bash Tests/update-check.sh` after `make cli`. It only reads public release status.
+
+The 22 local Swift tests also passed on this patch under both sanitizers. The [1.2.0 SBOM](https://github.com/sbabicz-labs/pairtrail/releases/download/v1.2.0/Pairtrail-1.2.0.cdx.json) describes the earlier build. Each patch release has its own archive, SBOM and checksums.
+
 ## Pairtrail 1.2.0 · 2026-12-23
 
 The review found two device attribution problems in 1.1.0. Both were reproduced with synthetic data, fixed and covered by regression tests. No critical or high severity issue was confirmed in the reviewed paths. This is a source and build review by the developer, with no claim of independent certification. It covers the app, CLI, updater, agent instructions, build inputs, release archive and GitHub controls. It excludes accessory firmware and the macOS Bluetooth stack.

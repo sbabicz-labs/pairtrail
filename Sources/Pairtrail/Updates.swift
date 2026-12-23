@@ -18,7 +18,12 @@ final class AssetRedirect: NSObject, URLSessionTaskDelegate {
 }
 
 enum Updates {
-    private static var defaults: UserDefaults { UserDefaults(suiteName: "com.sbabicz-labs.Pairtrail") ?? .standard }
+    private static var defaults: UserDefaults {
+        let identifier = "com.sbabicz-labs.Pairtrail"
+        // A CLI symlink can have no main bundle. The app already uses this domain.
+        if Bundle.main.bundleIdentifier == identifier { return .standard }
+        return UserDefaults(suiteName: identifier) ?? .standard
+    }
 
     private static func fetch(_ address: String, maximum: Int, timeout: TimeInterval) async throws -> Data {
         guard let url = URL(string: address) else { throw CLIError("Invalid GitHub URL.") }
