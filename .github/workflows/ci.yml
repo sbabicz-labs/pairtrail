@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Packet analysis and stream tests
+    runs-on: nscloud-ubuntu-24.04-amd64-2x4
+    timeout-minutes: 10
+    steps:
+      - name: Fetch only the triggering commit
+        run: |
+          git init -q .
+          git fetch --quiet --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Test the decoder offline and parse the Mac UI
+        run: |
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -v "$PWD:/src:ro" -w /src \
+            swift:6.4.4-bookworm@sha256:37ae0d69ba39e61cd452d1ec0f0767bbf79885a3a2049c7bb9cd81ada3831b5a \
+            sh -ec 'swiftc -frontend -parse Sources/Pairtrail/*.swift
+                    swift test --jobs 2 --scratch-path /tmp/build'

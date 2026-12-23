@@ -1,0 +1,94 @@
+# Pairtrail
+
+See what happens when your Mac connects to a Bluetooth accessory. Pairtrail shows when encryption starts, how the devices asked to pair, and which checks failed. Select a flagged event to see the evidence and what to check next.
+
+[Watch the 32-second guide](docs/how-to.mp4) · [Build the app](#build-the-app) · [Analyze packets](#analyze-packets) · [Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose)
+
+[![Pairtrail demo showing how to filter warnings, inspect the pairing response, watch a Mac and follow a growing trace](docs/how-to.gif)](docs/how-to.mp4)
+
+## Try it first
+
+Pairtrail opens in **Show Demo** with two synthetic connections. No Bluetooth permission is needed.
+
+1. Select **Flagged (2)** and click **No identity check requested**.
+2. Choose **All events**, then **LE 01** in the sidebar.
+3. The pairing response at +0.350 s shows neither participant requested an identity check. Encryption starts at +0.915 s. Both can be true. An encrypted link alone does not tell you how the device was authenticated.
+
+## Build the app
+
+Requires macOS 14 or newer, Apple silicon or Intel. Building requires Xcode with Swift 6. The app has no third-party dependencies. From a checkout of the [release commit](#versions), run
+
+```sh
+make test
+make app
+open dist/Pairtrail.app
+```
+
+The build creates a universal app and signs it locally. The downloadable build is ad-hoc signed and has no Apple notarization. If [Gatekeeper](https://support.apple.com/en-us/102445) blocks the download, use the source build. Keep your security settings enabled.
+
+## Watch a connection
+
+Choose **Watch Mac**, grant Bluetooth access when prompted, then connect your accessory in System Settings. Choose **Stop** to freeze the timeline.
+
+This mode uses [IOBluetooth connection notifications](https://developer.apple.com/documentation/iobluetooth/iobluetoothdevice/register%28forconnectnotifications%3Aselector%3A%29) and samples the [baseband encryption mode](https://developer.apple.com/documentation/iobluetooth/iobluetoothdevice/getencryptionmode%28%29) about once a second. It shows connected devices macOS makes visible and whether a pairing is saved. A switch from encryption on to off is flagged for review. The first reading can precede authentication.
+
+Short transitions and some Low Energy connections can be absent. For pairing details, use a controller trace.
+
+## Analyze packets
+
+Use only traces of your own Mac and devices you have permission to inspect. Pairtrail is a passive reader of the local Host Controller Interface (HCI). It does not scan for nearby devices, initiate pairing, or capture radio traffic between other devices.
+
+1. Get **PacketLogger** from the Hardware folder of Apple's [Additional Tools for Xcode](https://developer.apple.com/download/all/?q=Additional%20Tools%20for%20Xcode). If your OS requires a logging profile, follow Apple's [Bluetooth for macOS instructions](https://developer.apple.com/bug-reporting/profiles-and-logs/?platform=macos). A developer login may be required.
+2. In PacketLogger, start a **New macOS Trace** before connecting the accessory. Reproduce the connection, stop recording, and save the trace as `.pklg`. A reconnect may reuse saved pairing information and contain no new pairing exchange.
+3. Choose **Open Trace…** in Pairtrail. Select a connection or choose **Flagged**. The number in the details panel refers to the original PacketLogger record, including skipped records.
+4. When finished, turn off diagnostic logging following Apple's instructions. Traces may contain private data, including keys and application traffic. Keep them out of source control and issue reports.
+
+### Live packets
+
+For a capture tool that appends complete PacketLogger records, select **Follow new records as the file grows** in the open dialog. Pairtrail reads from the beginning and analyzes each record as it arrives. A file that PacketLogger only writes on Save provides a snapshot. Reopen a rotated or truncated file to begin a fresh session.
+
+You can also pipe a binary PacketLogger stream into the app. For example, from the build directory's parent, replace the path with a readable, growing trace on your Mac.
+
+```sh
+/usr/bin/tail -c +1 -f "$HOME/connection.pklg" | dist/Pairtrail.app/Contents/MacOS/Pairtrail --stdin
+```
+
+Some Macs with Apple diagnostic logging already enabled write [a live controller trace at this location](https://almamatertech.com/notes/n1-1-meet-n1/). If you administer the Mac and have confirmed that this is your current diagnostic trace, you can read it as it grows. Only the system file reader needs administrator access.
+
+```sh
+sudo /usr/bin/tail -c +1 -f /private/var/root/Library/Logs/Bluetooth/bluetoothd-hci-latest.pklg | dist/Pairtrail.app/Contents/MacOS/Pairtrail --stdin
+```
+
+The location and availability vary by OS and logging configuration. If the trace is absent, use PacketLogger. Press Control-C in Terminal to end a pipeline. Do not run Pairtrail as root. The app never changes Bluetooth logging settings or grants itself access to protected logs.
+
+### Reading the timeline
+
+**↑** means sent by the Mac and **↓** means received. A trace label such as `LE 01 · 0040` identifies a connection within this session and its hexadecimal controller handle. A connection already in progress may appear as `Link`. The clock is relative to the first retained event.
+
+| Evidence | What to check |
+| --- | --- |
+| **Review** · No identity check requested | Neither side requested man-in-the-middle protection or indicated out-of-band data. Verify the intended accessory in person. |
+| **Review** · Identity check unavailable | A participant reported no input or output, and neither reported out-of-band data. Check the eventual outcome. |
+| **Review** · Legacy pairing proposed | At least one participant did not offer LE Secure Connections. Check accessory support and updates. |
+| **Review** · Unauthenticated pairing or debug key | The Classic controller reported an unauthenticated or debug key type. Check the pairing method and device settings. |
+| **Review** · Encryption switched off | Look for a later encryption change. The interruption may be temporary. |
+| **Failed** | The controller or a participant reported a failed operation. A stale saved pairing or cancelled prompt can explain a failure. |
+| **Info** · Access denied | An Attribute Protocol (ATT) operation required more protection. This can be the intended behavior. |
+
+A flag is an observation to investigate. An empty list gives no assurance that a device is secure. The decoder matches opposite-direction LE Security Manager (SMP) requests and responses on the same connection within 30 seconds. It reads complete, unfragmented fixed-channel messages. It skips advertisements, unrelated traffic and unknown events. Malformed supported packets are counted separately. A damaged record header stops the stream.
+
+The timeline keeps up to 2,000 recent events in memory. Changing sources clears it. Device names can appear in **Watch Mac**. Packet details omit names, addresses, key bytes and application payloads. Pairtrail saves no history and sends no data over the network.
+
+See the Bluetooth SIG's [HCI event definitions](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host-controller-interface/host-controller-interface-functional-specification.html), [Security Manager specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/security-manager-specification.html) and [controller status codes](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/architecture%2C-mixing%2C-and-conventions/controller-error-codes.html).
+
+## Versions
+
+Each [release](https://github.com/sbabicz-labs/pairtrail/releases) identifies its full source commit and provides a SHA-256 checksum for the app archive. Tags are protected against updates and deletion. Published release assets are immutable.
+
+[CI](.github/workflows/ci.yml) runs on a 2 vCPU, 4 GB Namespace Linux runner. It fetches the triggering commit and uses a Swift image pinned by SHA-256. With networking disabled inside the container, it tests the decoder and stream reader and parses the SwiftUI sources. Building the actual interface requires macOS.
+
+## Issues only
+
+[Report an issue](https://github.com/sbabicz-labs/pairtrail/issues/new/choose) with synthetic examples. Pull requests are disabled. See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting guidance.
+
+[MIT license](LICENSE)
